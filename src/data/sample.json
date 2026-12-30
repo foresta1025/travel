@@ -1,0 +1,400 @@
+{
+  "trips": [
+    {
+      "id": "hokuriku",
+      "title": "北陸旅行",
+      "start_date": "2027-01-16",
+      "end_date": "2027-01-18",
+      "date_precision": "day",
+      "summary": "富山湾沿いの雨晴海岸から富山駅へ。鉄道と車を使い、海岸や街をめぐる2泊3日のサンプル旅程です。",
+      "status": "sample",
+      "region": "北陸",
+      "prefectures": [
+        "富山県"
+      ],
+      "modes": [
+        "rail",
+        "car",
+        "walk"
+      ],
+      "cover_photo_id": "hokuriku-cover",
+      "visibility": "private"
+    },
+    {
+      "id": "yamanaka",
+      "title": "山中温泉旅行",
+      "start_date": "2026-12",
+      "date_precision": "month",
+      "summary": "車で山中温泉を訪れた記録。日付や立ち寄り順など、詳しい時程は未登録です。",
+      "status": "recorded",
+      "region": "北陸",
+      "prefectures": [
+        "石川県"
+      ],
+      "modes": [
+        "car"
+      ],
+      "cover_photo_id": "yamanaka-cover",
+      "visibility": "private"
+    },
+    {
+      "id": "nanki",
+      "title": "南紀旅行",
+      "start_date": "2026-11-15",
+      "end_date": "2026-11-15",
+      "date_precision": "day",
+      "summary": "車で南紀の海岸と温泉をめぐる日帰りのサンプル旅程です。日付と時程には架空の例を使っています。",
+      "status": "sample",
+      "region": "近畿",
+      "prefectures": [
+        "和歌山県"
+      ],
+      "modes": [
+        "car"
+      ],
+      "cover_photo_id": "nanki-cover",
+      "visibility": "private"
+    },
+    {
+      "id": "gifu",
+      "title": "岐阜一人旅",
+      "start_date": "2026-10",
+      "date_precision": "month",
+      "summary": "岐阜を車でめぐった一人旅。走行距離は558.8 kmで、詳しい時程は未登録です。",
+      "status": "recorded",
+      "region": "東海",
+      "prefectures": [
+        "岐阜県"
+      ],
+      "modes": [
+        "car"
+      ],
+      "distance_km": 558.8,
+      "visibility": "private"
+    }
+  ],
+  "trip_days": [
+    {
+      "id": "hokuriku-1",
+      "trip_id": "hokuriku",
+      "date": "2027-01-16",
+      "day_number": 1,
+      "note": "雨晴海岸から富山駅へ、海沿いの景色を楽しむ一日。"
+    },
+    {
+      "id": "hokuriku-2",
+      "trip_id": "hokuriku",
+      "date": "2027-01-17",
+      "day_number": 2,
+      "note": "富山駅から運河沿いの公園を往復。"
+    },
+    {
+      "id": "hokuriku-3",
+      "trip_id": "hokuriku",
+      "date": "2027-01-18",
+      "day_number": 3,
+      "note": "宿をチェックアウトして帰路へ。"
+    },
+    {
+      "id": "nanki-1",
+      "trip_id": "nanki",
+      "date": "2026-11-15",
+      "day_number": 1
+    }
+  ],
+  "itinerary_items": [
+    {
+      "id": "hokuriku-1-coast",
+      "day_id": "hokuriku-1",
+      "position": 1,
+      "type": "place",
+      "visibility": "private",
+      "note": "富山湾の向こうに立山連峰を望む海岸を散策。"
+    },
+    {
+      "id": "hokuriku-1-train",
+      "day_id": "hokuriku-1",
+      "position": 2,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-1-station",
+      "day_id": "hokuriku-1",
+      "position": 3,
+      "type": "place",
+      "visibility": "private",
+      "note": "駅周辺で昼食と休憩。"
+    },
+    {
+      "id": "hokuriku-1-drive",
+      "day_id": "hokuriku-1",
+      "position": 4,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-1-hotel",
+      "day_id": "hokuriku-1",
+      "position": 5,
+      "type": "place",
+      "visibility": "private",
+      "note": "市内の宿にチェックイン。"
+    },
+    {
+      "id": "hokuriku-2-station",
+      "day_id": "hokuriku-2",
+      "position": 1,
+      "type": "place",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-2-walk-out",
+      "day_id": "hokuriku-2",
+      "position": 2,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-2-park",
+      "day_id": "hokuriku-2",
+      "position": 3,
+      "type": "place",
+      "visibility": "private",
+      "note": "運河沿いで休憩。"
+    },
+    {
+      "id": "hokuriku-2-walk-back",
+      "day_id": "hokuriku-2",
+      "position": 4,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-2-station-return",
+      "day_id": "hokuriku-2",
+      "position": 5,
+      "type": "place",
+      "visibility": "private",
+      "note": "駅周辺で昼食。"
+    },
+    {
+      "id": "hokuriku-3-hotel",
+      "day_id": "hokuriku-3",
+      "position": 1,
+      "type": "place",
+      "visibility": "private",
+      "note": "チェックアウト。"
+    },
+    {
+      "id": "hokuriku-3-drive",
+      "day_id": "hokuriku-3",
+      "position": 2,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "hokuriku-3-station",
+      "day_id": "hokuriku-3",
+      "position": 3,
+      "type": "place",
+      "visibility": "private"
+    },
+    {
+      "id": "nanki-1-coast",
+      "day_id": "nanki-1",
+      "position": 1,
+      "type": "place",
+      "visibility": "private"
+    },
+    {
+      "id": "nanki-1-drive",
+      "day_id": "nanki-1",
+      "position": 2,
+      "type": "leg",
+      "visibility": "private"
+    },
+    {
+      "id": "nanki-1-onsen",
+      "day_id": "nanki-1",
+      "position": 3,
+      "type": "place",
+      "visibility": "private",
+      "note": "日帰り入浴。"
+    }
+  ],
+  "places": [
+    {
+      "item_id": "hokuriku-1-coast",
+      "name": "雨晴海岸",
+      "arrival_at": "2027-01-16T10:00:00+09:00",
+      "departure_at": "2027-01-16T11:10:00+09:00",
+      "category": "景勝地",
+      "address": "富山県高岡市太田",
+      "map_url": "https://www.google.com/maps/search/?api=1&query=%E9%9B%A8%E6%99%B4%E6%B5%B7%E5%B2%B8"
+    },
+    {
+      "item_id": "hokuriku-1-station",
+      "name": "富山駅",
+      "arrival_at": "2027-01-16T12:00:00+09:00",
+      "departure_at": "2027-01-16T16:30:00+09:00",
+      "category": "駅",
+      "map_url": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E5%B1%B1%E9%A7%85"
+    },
+    {
+      "item_id": "hokuriku-1-hotel",
+      "name": "ホテル〇〇",
+      "arrival_at": "2027-01-16T18:30:00+09:00",
+      "departure_at": null,
+      "category": "宿泊"
+    },
+    {
+      "item_id": "hokuriku-2-station",
+      "name": "富山駅",
+      "arrival_at": "2027-01-17T09:30:00+09:00",
+      "departure_at": "2027-01-17T09:45:00+09:00",
+      "category": "駅"
+    },
+    {
+      "item_id": "hokuriku-2-park",
+      "name": "富岩運河環水公園",
+      "arrival_at": "2027-01-17T10:05:00+09:00",
+      "departure_at": null,
+      "category": "公園",
+      "map_url": "https://www.google.com/maps/search/?api=1&query=%E5%AF%8C%E5%B2%A9%E9%81%8B%E6%B2%B3%E7%92%B0%E6%B0%B4%E5%85%AC%E5%9C%92",
+      "cost": 0
+    },
+    {
+      "item_id": "hokuriku-2-station-return",
+      "name": "富山駅",
+      "arrival_at": "2027-01-17T13:00:00+09:00",
+      "departure_at": null,
+      "category": "駅"
+    },
+    {
+      "item_id": "hokuriku-3-hotel",
+      "name": "ホテル〇〇",
+      "arrival_at": null,
+      "departure_at": "2027-01-18T09:00:00+09:00",
+      "category": "宿泊"
+    },
+    {
+      "item_id": "hokuriku-3-station",
+      "name": "富山駅",
+      "arrival_at": "2027-01-18T10:00:00+09:00",
+      "departure_at": null,
+      "category": "駅"
+    },
+    {
+      "item_id": "nanki-1-coast",
+      "name": "千畳敷",
+      "arrival_at": "2026-11-15T10:00:00+09:00",
+      "departure_at": null,
+      "category": "景勝地",
+      "map_url": "https://www.google.com/maps/search/?api=1&query=%E7%99%BD%E6%B5%9C%E7%94%BA%20%E5%8D%83%E7%95%B3%E6%95%B7"
+    },
+    {
+      "item_id": "nanki-1-onsen",
+      "name": "白浜温泉",
+      "arrival_at": null,
+      "departure_at": null,
+      "category": "温泉"
+    }
+  ],
+  "legs": [
+    {
+      "item_id": "hokuriku-1-train",
+      "mode": "rail",
+      "origin_item_id": "hokuriku-1-coast",
+      "destination_item_id": "hokuriku-1-station",
+      "departure_at": "2027-01-16T11:10:00+09:00",
+      "arrival_at": "2027-01-16T12:00:00+09:00",
+      "waypoints": [
+        "高岡駅"
+      ],
+      "route_note": "雨晴駅から氷見線に乗り、高岡駅で富山方面へ乗り換え。",
+      "mode_details": [
+        {
+          "label": "路線",
+          "value": "JR氷見線・あいの風とやま鉄道線"
+        }
+      ]
+    },
+    {
+      "item_id": "hokuriku-1-drive",
+      "mode": "car",
+      "origin_item_id": "hokuriku-1-station",
+      "destination_item_id": "hokuriku-1-hotel",
+      "departure_at": "2027-01-16T16:30:00+09:00",
+      "arrival_at": "2027-01-16T18:30:00+09:00",
+      "route_note": "富山市内を経由して宿へ。"
+    },
+    {
+      "item_id": "hokuriku-2-walk-out",
+      "mode": "walk",
+      "origin_item_id": "hokuriku-2-station",
+      "destination_item_id": "hokuriku-2-park",
+      "departure_at": "2027-01-17T09:45:00+09:00",
+      "arrival_at": "2027-01-17T10:05:00+09:00",
+      "distance_km": 1.2,
+      "route_note": "駅北口から運河沿いへ。"
+    },
+    {
+      "item_id": "hokuriku-2-walk-back",
+      "mode": "walk",
+      "origin_item_id": "hokuriku-2-park",
+      "destination_item_id": "hokuriku-2-station-return",
+      "departure_at": null,
+      "arrival_at": null,
+      "route_note": "往路と同じ道で富山駅へ戻る。"
+    },
+    {
+      "item_id": "hokuriku-3-drive",
+      "mode": "car",
+      "origin_item_id": "hokuriku-3-hotel",
+      "destination_item_id": "hokuriku-3-station",
+      "departure_at": "2027-01-18T09:00:00+09:00",
+      "arrival_at": "2027-01-18T10:00:00+09:00",
+      "route_note": "レンタカーを返却して富山駅へ。"
+    },
+    {
+      "item_id": "nanki-1-drive",
+      "mode": "car",
+      "origin_item_id": "nanki-1-coast",
+      "destination_item_id": "nanki-1-onsen",
+      "departure_at": null,
+      "arrival_at": null,
+      "route_note": "白浜の海岸沿いを走って温泉へ。"
+    }
+  ],
+  "photos": [
+    {
+      "id": "hokuriku-cover",
+      "trip_id": "hokuriku",
+      "storage_key": "images/ama-harashi.webp",
+      "caption": "雨晴海岸をイメージしたデモ画像",
+      "alt": "海に浮かぶ岩礁と富山湾の向こうの雪山",
+      "demo": true,
+      "visibility": "private",
+      "item_id": "hokuriku-1-coast"
+    },
+    {
+      "id": "yamanaka-cover",
+      "trip_id": "yamanaka",
+      "storage_key": "images/yamanaka.webp",
+      "caption": "山中温泉をイメージしたデモ画像",
+      "alt": "深い緑の渓谷と川沿いの木造旅館",
+      "demo": true,
+      "visibility": "private"
+    },
+    {
+      "id": "nanki-cover",
+      "trip_id": "nanki",
+      "storage_key": "images/nanki.webp",
+      "caption": "南紀の海岸をイメージしたデモ画像",
+      "alt": "青い海と岩が連なる海岸線",
+      "demo": true,
+      "visibility": "private"
+    }
+  ]
+}
