@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:local:migrate": "wrangler d1 migrations apply DB --local --config wrangler.local-d1.jsonc --persist-to .wrangler/phase-2a",
+    "db:local:seed": "node scripts/seed-local-d1.mjs",
+    "db:local:test": "node --test scripts/local-d1.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
@@ -17,6 +20,7 @@
   },
   "devDependencies": {
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "4.177.0"
   }
 }
