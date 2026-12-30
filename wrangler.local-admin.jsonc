@@ -1,0 +1,16 @@
+// Local authentication validation only. Uses the same DB ID and migration directory as the viewer.
+{
+  "name": "travel-admin",
+  "main": "worker/admin.ts",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "travel-archive-local",
+      "database_id": "00000000-0000-4000-8000-00000000002a",
+      "migrations_dir": "db/migrations"
+    }
+  ]
+}

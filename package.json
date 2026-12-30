@@ -15,10 +15,13 @@
     "db:local:test": "node --test scripts/local-d1.test.mjs",
     "db:local:fixtures": "node scripts/seed-preview-d1.mjs",
     "api:local:test": "node --test scripts/public-api.test.mjs",
-    "dev:fixtures": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2b-preview"
+    "dev:fixtures": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2b-preview",
+    "admin:local": "wrangler dev --local --config wrangler.local-admin.jsonc --ip 127.0.0.1 --port 8789 --persist-to .wrangler/phase-2a",
+    "admin:local:test": "node --disable-warning=ExperimentalWarning --test scripts/admin-access.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
+    "jose": "6.3.1",
     "lucide-static": "^1.97.0"
   },
   "devDependencies": {
