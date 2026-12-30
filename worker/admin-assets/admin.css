@@ -24,7 +24,7 @@ main.wrap { padding-block: 30px 52px; }
 .masthead-inner { min-height: 66px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #20372e; text-decoration: none; font-weight: 800; letter-spacing: -.02em; }
 .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: var(--forest); color: #fff; font-weight: 700; }
-.masthead-label { background: #eef3ed; border-radius: 20px; padding: 5px 12px; color: var(--forest); font-size: .77rem; }
+.masthead-label { display: inline-flex; min-height: 44px; align-items: center; background: #eef3ed; border-radius: 20px; padding: 5px 12px; color: var(--forest); font-size: .84rem; }
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 20px; }
 .page-head p { color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
 .page-head > div { min-width: 0; max-width: 100%; }
@@ -161,6 +161,12 @@ input[type=checkbox] { accent-color: var(--forest); width: 17px; height: 17px; f
 .choice-action { margin-top: 6px; width: fit-content; max-width: 100%; white-space: normal; text-align: left; }
 .targets { max-height: 260px; overflow: auto; margin-block: 0; }
 .quick-add { padding: 5px 0 12px; }
+.backup-panel p { margin-block: 8px; }
+.backup-panel .button { white-space: normal; }
+.delete-impact { border-left: 3px solid #9b3430; padding: 8px 12px; background: #fcf4f2; overflow-wrap: anywhere; }
+.delete-impact p + p { margin-top: 4px; }
+.itinerary-pagination { align-items: center; }
+.day-tabs { max-height: min(40vh, 330px); overflow-y: auto; }
 @media (max-width: 760px) {
   .itinerary-grid { grid-template-columns: minmax(0,1fr); }
   .day-tabs { display: flex; flex-wrap: wrap; }

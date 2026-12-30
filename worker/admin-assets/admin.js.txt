@@ -17,19 +17,32 @@ for (const form of document.querySelectorAll('form[data-form]')) {
     field.disabled = precision === ''
     field.required = precision !== ''
     field.placeholder = placeholders[precision] ?? '日付不明'
+    field.inputMode = precision === 'year' ? 'numeric' : 'text'
   }
 
   for (const select of form.querySelectorAll('[data-precision]')) {
+    const field = form.elements[select.name.replace('_precision', '_date')]
+    const saved = new Map()
+    let previous = select.value
     updatePrecision(select)
-    select.addEventListener('change', () => updatePrecision(select))
+    select.addEventListener('change', () => {
+      const value = field.value
+      saved.set(previous, value)
+      const precision = select.value
+      field.type = precision === 'day' ? 'date' : 'text'
+      field.value = saved.get(precision) ?? (precision === 'year' ? value.slice(0, 4)
+        : precision === 'month' && value.length >= 7 ? value.slice(0, 7) : '')
+      previous = precision
+      updatePrecision(select)
+    })
   }
 
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (pending) return
     pending = true
-    const button = form.querySelector('button[type=submit]')
-    button.disabled = true
+    const buttons = form.querySelectorAll('button[type=submit]')
+    for (const button of buttons) button.disabled = true
     message.hidden = true
     const data = new FormData(form)
     const fields = Object.fromEntries(data)
@@ -51,11 +64,13 @@ for (const form of document.querySelectorAll('form[data-form]')) {
       dirty = false
       const notice = action === 'save' ? (id ? 'saved' : 'created') : action === 'publish' ? 'published' : action + 'd'
       location.assign(action === 'delete' ? '/?state=deleted&notice=deleted'
-        : '/trips/' + encodeURIComponent(result.id) + '?notice=' + notice)
+        : '/trips/' + encodeURIComponent(result.id) + (event.submitter?.value === 'itinerary' ? '/days' : '') + '?notice=' + notice)
     } catch (error) {
-      message.textContent = error instanceof Error ? error.message : '通信に失敗しました。'
+      message.textContent = error instanceof TypeError || error instanceof SyntaxError
+        ? '通信できませんでした。入力はこの画面に残っています。接続を確認してから再度保存してください。'
+        : error.message
       message.hidden = false
-      button.disabled = false
+      for (const button of buttons) button.disabled = false
       pending = false
     }
   })

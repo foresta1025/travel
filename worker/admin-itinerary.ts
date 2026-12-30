@@ -32,7 +32,8 @@ export type Segment = Visibility & TimesRow & {
 export type Waypoint = Visibility & {
   id: string; leg_id: string; position: number; name: string; latitude: number | null; longitude: number | null
 }
-type Editor = { trip: ItineraryTrip; days: Day[]; items: Item[]; segments: Segment[]; waypoints: Waypoint[] }
+type ItemPhoto = { item_id: string; is_cover: number }
+type Editor = { trip: ItineraryTrip; days: Day[]; items: Item[]; segments: Segment[]; waypoints: Waypoint[]; itemPhotos: ItemPhoto[] }
 
 const notFound = () => new AdminError(404, 'not_found', '指定された記録が見つかりません。')
 const conflict = () => new AdminError(409, 'conflict', 'ほかの画面で旅行が更新されています。最新の内容を確認してから操作してください。')
@@ -51,11 +52,28 @@ export async function readItinerary(db: D1Database, tripId: string): Promise<Edi
       WHERE i.trip_id = ? ORDER BY d.position, i.position`,
     `SELECT s.* FROM leg_segments s JOIN leg_details l ON l.item_id = s.leg_id WHERE l.trip_id = ? ORDER BY s.position`,
     `SELECT w.* FROM leg_waypoints w JOIN leg_details l ON l.item_id = w.leg_id WHERE l.trip_id = ? ORDER BY w.position`,
+    `SELECT p.item_id, (p.id IS c.photo_id) AS is_cover FROM photos p LEFT JOIN trip_covers c ON c.trip_id = p.trip_id
+      WHERE p.trip_id = ? AND p.item_id IS NOT NULL`,
   ]
-  const [trips, days, items, segments, waypoints] = await db.batch(queries.map(sql => db.prepare(sql).bind(tripId)))
+  const [trips, days, items, segments, waypoints, photos] = await db.batch(queries.map(sql => db.prepare(sql).bind(tripId)))
   const trip = trips.results[0] as ItineraryTrip | undefined
   return trip && { trip, days: days.results as Day[], items: items.results as Item[],
-    segments: segments.results as Segment[], waypoints: waypoints.results as Waypoint[] }
+    segments: segments.results as Segment[], waypoints: waypoints.results as Waypoint[], itemPhotos: photos.results as ItemPhoto[] }
+}
+
+export function deletionImpact(editor: Editor, items: Item[]) {
+  const ids = new Set(items.map(item => item.id))
+  const places = new Set(items.filter(item => item.kind === 'place').map(item => item.id))
+  const photos = editor.itemPhotos.filter(photo => places.has(photo.item_id))
+  return {
+    places: places.size, legs: items.length - places.size,
+    waypoints: editor.waypoints.filter(row => ids.has(row.leg_id)).length,
+    segments: editor.segments.filter(row => ids.has(row.leg_id)).length,
+    photos: photos.length, cover: photos.some(photo => photo.is_cover === 1),
+    references: editor.items.filter(item => !ids.has(item.id) &&
+      ((item.origin_item_id && places.has(item.origin_item_id)) ||
+        (item.destination_item_id && places.has(item.destination_item_id)))).length,
+  }
 }
 
 export function missingDates(editor: Editor) {
@@ -177,6 +195,7 @@ export async function changeItinerary(db: D1Database, tripId: string, raw: unkno
   add('DELETE FROM itinerary_write_guard')
 
   let focusDay: string | undefined
+  let createdItem: string | undefined
   if (op === 'day-create' || op === 'day-edit') {
     const previous = op === 'day-edit' ? dayOf(data.dayId) : undefined
     const date = dateOnly(data.date)
@@ -310,7 +329,10 @@ export async function changeItinerary(db: D1Database, tripId: string, raw: unkno
         }))
       }
     }
-    if (!previous) reorder('itinerary_items', day.id, insertAt(onDay(day.id).map(item => item.id), id))
+    if (!previous) {
+      reorder('itinerary_items', day.id, insertAt(onDay(day.id).map(item => item.id), id))
+      createdItem = id
+    }
   } else if (op === 'item-delete' || op === 'item-order' || op === 'item-duplicate' || op === 'item-move') {
     const item = itemOf(data.itemId)
     const from = onDay(item.day_id)
@@ -383,5 +405,5 @@ export async function changeItinerary(db: D1Database, tripId: string, raw: unkno
     if (!current || current.deleted_at || current.revision !== editor.trip.revision) throw conflict()
     throw error
   }
-  return { id: tripId, dayId: focusDay, revision: editor.trip.revision + 1 }
+  return { id: tripId, dayId: focusDay, itemId: createdItem, revision: editor.trip.revision + 1 }
 }

@@ -33,12 +33,23 @@ export function page(title: string, content: string, notice?: string | null) {
 <body>
 <header class="masthead"><div class="wrap masthead-inner">
 <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">旅</span><span>Travel Archive</span></a>
-<span class="masthead-label">管理サイト</span></div></header>
+<a class="masthead-label" href="/data">データ管理</a></div></header>
 <main class="wrap">
 ${message ? `<p class="notice" role="status">${escape(message)}</p>` : ''}
 ${content}
 </main>
 </body></html>`
+}
+
+export function dataPage() {
+  return page('データ管理', `
+    <nav class="crumb"><a href="/">旅行一覧</a><span aria-hidden="true">›</span><span>データ管理</span></nav>
+    <section class="page-head"><h1>データ管理</h1></section>
+    <section class="panel form-panel backup-panel"><h2>全旅行のバックアップ</h2>
+      <p>非公開・削除済みの旅行、管理者メモ、同行者、費用、写真の登録情報を含むJSONを保存できます。</p>
+      <p>個人情報を含むため、安全な場所に保管してください。写真ファイル本体は別途保管が必要です。</p>
+      <div class="actions"><a class="button" href="/api/admin/v1/export">バックアップをダウンロード（JSON）</a></div>
+    </section>`)
 }
 
 function options(labels: Record<string, string>, selected: string | null | undefined) {
@@ -98,7 +109,7 @@ function dateInput(name: 'start' | 'end', label: string, trip?: AdminTrip) {
   return `<div class="date-group"><label class="item">${label}の精度
     <select data-precision name="${name}_precision">${options({ '': '不明', day: '日まで', month: '月まで', year: '年のみ' }, precision ?? '')}</select>
     </label><label class="item">${label}
-    <input name="${name}_date" type="text" value="${escape(date)}" maxlength="10" placeholder="例 2027-04-15">
+    <input name="${name}_date" type="${precision === 'day' ? 'date' : 'text'}" value="${escape(date)}" maxlength="10" placeholder="例 2027-04-15">
     </label></div>`
 }
 
@@ -113,7 +124,8 @@ export function editPage(lookups: Awaited<ReturnType<typeof tripLookups>>, trip?
     <nav class="crumb"><a href="/">旅行一覧</a><span aria-hidden="true">›</span><span>${trip ? '編集' : '新規作成'}</span></nav>
     <section class="page-head"><div><h1>${trip ? '旅行の編集' : '旅行の新規作成'}</h1>
       <p>${trip ? escape(trip.title) : '旅行名だけで下書きを作成できます。'}</p></div>
-      ${trip ? `<span class="badge ${trip.visibility}">${status(trip)}</span>` : ''}</section>
+      ${trip ? `<div class="actions"><span class="badge ${trip.visibility}">${status(trip)}</span>
+        <a class="button secondary" href="${path}/days">日別記録・時程へ</a></div>` : ''}</section>
     ${trip?.visibility === 'public' ? '<p class="notice caution">公開中です。編集して保存すると一度下書きに戻ります。保存後に公開内容を確認し、再公開してください。</p>' : ''}
     <form class="editor" data-form="save" data-id="${escape(trip?.id)}" data-revision="${trip?.revision ?? ''}" method="post">
       <section class="panel form-panel"><h2>基本情報</h2>
@@ -144,11 +156,11 @@ export function editPage(lookups: Awaited<ReturnType<typeof tripLookups>>, trip?
         </div>
       </details>
       <div class="actions save-bar"><button class="button" type="submit">${trip ? '変更を保存' : '下書きを作成'}</button>
-      ${trip ? `<a class="button secondary" href="${path}/preview">公開内容を確認</a>` : '<a class="button secondary" href="/">キャンセル</a>'}
+      ${trip ? `<a class="button secondary" href="${path}/preview">公開内容を確認</a>` :
+        '<button class="button secondary" type="submit" value="itinerary">保存して時程入力へ</button><a class="button secondary" href="/">キャンセル</a>'}
       <p class="form-message" role="status" aria-live="polite" hidden></p></div>
     </form>
-    ${trip ? `<section class="panel form-panel next-step"><h2>日別記録・時程</h2><p>日を追加し、訪問地点や移動区間を編集できます。</p><div><a class="button secondary" href="${path}/days">日別記録・時程へ</a></div></section>
-      <a class="danger-link" href="${path}/delete">この旅行を削除</a>` : ''}`, notice)
+    ${trip ? `<a class="danger-link" href="${path}/delete">この旅行を削除</a>` : ''}`, notice)
 }
 
 function actionForm(trip: AdminTrip, action: 'publish' | 'delete' | 'restore', fields: string, label: string) {

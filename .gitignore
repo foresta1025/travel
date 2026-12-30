@@ -6,6 +6,8 @@ dist/
 .dev.vars*
 .env*
 /backups/
+travel-archive-backup-*.json
+/wrangler.trial-*.jsonc
 *.sqlite
 *.sqlite-*
 *.sqlite3

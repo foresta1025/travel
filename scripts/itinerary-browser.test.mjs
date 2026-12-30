@@ -8,9 +8,15 @@ const destination = process.env.TRAVEL_ITINERARY_SCREENSHOTS
 if (destination) await mkdir(destination, { recursive: true })
 
 const runtime = await startAdminTestRuntime(async db => {
-  await db.prepare(`INSERT INTO trips (id, title, start_date, start_precision, end_date, end_precision, region) VALUES
-    ('trip-pc', '北陸の海と鉄道をめぐる旅', '2027-08-01', 'day', '2027-08-03', 'day', '北陸'),
-    ('trip-mobile', '北陸の海と鉄道をめぐる旅', '2027-08-01', 'day', '2027-08-03', 'day', '北陸')`).run()
+  const sequence = 'WITH RECURSIVE seq(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM seq WHERE n < 34)'
+  await db.batch([
+    db.prepare("INSERT INTO trips (id, title) VALUES ('long-trip', '長い時程表の試験')"),
+    db.prepare("INSERT INTO trip_days (id, trip_id, position) VALUES ('long-day', 'long-trip', 1)"),
+    db.prepare(`${sequence} INSERT INTO itinerary_items (id, trip_id, day_id, position, kind)
+      SELECT 'long-entry-' || n, 'long-trip', 'long-day', n, 'place' FROM seq`),
+    db.prepare(`${sequence} INSERT INTO place_details (item_id, trip_id, name)
+      SELECT 'long-entry-' || n, 'long-trip', '検証地点 ' || n FROM seq`),
+  ])
 })
 let browser
 try {
@@ -21,7 +27,6 @@ try {
     ['desktop', { viewport: { width: 1440, height: 1000 } }],
     ['mobile', { ...devices['iPhone 13'], deviceScaleFactor: 1 }],
   ]) {
-    const trip = device === 'desktop' ? 'trip-pc' : 'trip-mobile'
     const page = await browser.newPage(options)
     page.setDefaultTimeout(12000)
     const errors = []
@@ -41,8 +46,15 @@ try {
       await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), click(button)])
       await page.getByRole('status').filter({ hasText: '日別・時程の変更を保存しました' }).waitFor()
     }
-    const route = origin + '/trips/' + trip + '/days'
-    await page.goto(route)
+    await page.goto(origin + '/trips/new')
+    await page.locator('[name=title]').fill('北陸の海と鉄道をめぐる旅')
+    await page.locator('[name=start_precision]').selectOption('day')
+    await page.locator('[name=start_date]').fill('2027-08-01')
+    await page.locator('[name=end_precision]').selectOption('day')
+    await page.locator('[name=end_date]').fill('2027-08-03')
+    await click(page.getByRole('button', { name: '保存して時程入力へ' }))
+    await page.getByRole('heading', { name: '日別記録・時程', exact: true }).waitFor()
+    const trip = new URL(page.url()).pathname.split('/')[2]
     await click(page.getByText('旅行期間から生成（3日）', { exact: true }))
     await save(page.getByRole('button', { name: '未登録の日を一括生成' }))
     assert.equal(await page.locator('.day-tabs a').count(), 3)
@@ -64,9 +76,25 @@ try {
     await editor.locator('select[name=prefecture_code]').selectOption('16')
     await editor.getByLabel('市区町村', { exact: true }).fill('検証市')
     await editor.getByLabel('Googleマップのリンク').fill('https://example.com/demo-map')
-    await save(editor.getByRole('button', { name: '項目を追加' }))
+    const mutation = origin + '/api/admin/v1/trips/' + trip + '/itinerary'
+    await page.route(mutation, route => route.abort(), { times: 1 })
+    await click(editor.getByRole('button', { name: '追加して続ける' }))
+    await editor.getByRole('status').filter({ hasText: '入力はこの画面に残っています' }).waitFor()
+    assert.equal(await editor.getByLabel('場所名').inputValue(), '潮見海岸')
+    assert.equal(await editor.getByLabel('市区町村', { exact: true }).inputValue(), '検証市')
+    await page.route(mutation, route => route.fulfill({ status: 400, json: { message: '検証用の保存エラー' } }), { times: 1 })
+    await click(editor.getByRole('button', { name: '追加して続ける' }))
+    await editor.getByRole('status').filter({ hasText: '検証用の保存エラー' }).waitFor()
+    assert.equal(await editor.locator('[name=actual_arrival_at_clock]').inputValue(), '09:15')
+    const warning = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'beforeunload')
+      await dialog.dismiss()
+    })
+    await Promise.all([warning, click(page.getByRole('link', { name: 'データ管理' }))])
+    assert.equal(await editor.getByLabel('場所名').inputValue(), '潮見海岸')
+    await save(editor.getByRole('button', { name: '追加して続ける' }))
 
-    await click(page.getByRole('link', { name: '訪問地点を追加', exact: false }).last())
+    assert.equal(await editor.getByLabel('場所名').inputValue(), '')
     await editor.getByLabel('場所名').fill('波音駅')
     await editor.locator('[name=actual_arrival_at_clock]').fill('18:45')
     await save(editor.getByRole('button', { name: '項目を追加' }))
@@ -111,11 +139,13 @@ try {
     const arrival = editor.locator('fieldset.event-time').filter({ has: page.getByText('実績 到着', { exact: true }) })
     await click(arrival.getByText('日時の指定'))
     await arrival.getByRole('checkbox', { name: '翌日' }).check()
+    await save(editor.getByRole('button', { name: '追加して続ける' }))
+    await editor.getByRole('radio', { name: '徒歩' }).check()
     await save(editor.getByRole('button', { name: '項目を追加' }))
-    await click(page.locator('.itinerary-entry > summary'))
-    assert.equal(await page.locator('[name=actual_arrival_at_date]').inputValue(), '2027-08-03')
 
     const ferry = page.locator('.itinerary-entry').filter({ has: page.locator('.entry-title', { hasText: 'フェリー' }) })
+    await click(ferry.locator(':scope > summary'))
+    assert.equal(await ferry.locator('[name=actual_arrival_at_date]').inputValue(), '2027-08-03')
     await click(ferry.getByText('別の日へ移動・削除', { exact: true }))
     const firstDayUrl = await page.locator('.day-tabs a').first().getAttribute('href')
     await ferry.locator('[name=targetDayId]').selectOption(new URL(firstDayUrl, origin).searchParams.get('day'))
@@ -123,11 +153,24 @@ try {
     assert.match(await page.locator('.entry-title').last().textContent(), /フェリー/)
     assert.equal(await ferry.locator('[name=actual_arrival_at_date]').inputValue(), '2027-08-03')
     await click(ferry.getByText('別の日へ移動・削除', { exact: true }))
+    await ferry.getByText(/移動区間 1件、経由地 0件/).waitFor()
     await ferry.getByRole('checkbox', { name: 'この項目を削除する' }).check()
     await save(ferry.getByRole('button', { name: '削除', exact: true }))
     assert.equal(await ferry.count(), 0)
+
+    await page.goto(origin + '/trips/long-trip/days')
+    assert.equal(await page.locator('.itinerary-entry').count(), 30)
+    await click(page.getByRole('link', { name: '次の項目' }))
+    await page.getByText('31–34件目').waitFor()
+    assert.equal(await page.locator('.itinerary-entry').count(), 4)
+    await click(page.getByRole('link', { name: 'データ管理' }))
+    await page.getByRole('heading', { name: 'データ管理' }).waitFor()
+    await screenshot('backup')
+    const [download] = await Promise.all([page.waitForEvent('download'), click(page.getByRole('link', { name: /バックアップをダウンロード/ }))])
+    assert.match(download.suggestedFilename(), /^travel-archive-backup-.+\.json$/)
+    await download.delete()
     assert.deepEqual(errors, [])
-    console.log('PASS', device, 'generate days, enter places, suggest endpoints, insert and order rides, duplicate, overnight input, move and delete')
+    console.log('PASS', device, 'trip creation, consecutive entry, error retention, leave confirmation, transfers, overnight input, deletion impact, pagination and backup')
     await page.close()
   }
 } finally {

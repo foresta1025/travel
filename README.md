@@ -35,3 +35,5 @@ npm run dev:fixtures
 旅行の新規作成・編集、公開確認、削除と復元については [2-D 旅行管理画面ガイド](docs/phase-2d-trip-admin.md) を参照してください。
 
 日別記録・時程表の編集、公開範囲とローカル検証については [2-E 日別記録・時程表ガイド](docs/phase-2e-itinerary.md) を参照してください。
+
+JSONバックアップの保存・ローカル復元と入力の改善は [2-F バックアップガイド](docs/phase-2f-backup.md) を参照してください。既存のデモと分離したPC・iPhone向けの検証手順は [Cloudflare試験環境ガイド](docs/phase-2f-cloudflare-trial.md) にあります。

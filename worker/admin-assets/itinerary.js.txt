@@ -64,10 +64,10 @@ for (const form of document.querySelectorAll('form[data-itinerary]')) {
     if ([...dirtyForms].some(other => other !== form) &&
         !window.confirm('別の項目に未保存の入力があります。破棄して操作を続けますか？')) return
     pending = true
-    const button = form.querySelector('button[type=submit]')
+    const buttons = form.querySelectorAll('button[type=submit]')
     const message = form.querySelector('.form-message')
     message.hidden = true
-    button.disabled = true
+    for (const button of buttons) button.disabled = true
     const data = readFields([...form.elements].filter(element => !element.closest('[data-row]')))
     data.revision = Number(data.revision)
     for (const list of form.querySelectorAll('[data-repeat]')) {
@@ -84,11 +84,19 @@ for (const form of document.querySelectorAll('form[data-itinerary]')) {
       const query = new URLSearchParams({ notice: 'itinerary_saved' })
       if (result.dayId) query.set('day', result.dayId)
       if (result.dayId && data.itemId && ['item-edit', 'item-order', 'item-move'].includes(data.op)) query.set('focus', data.itemId)
-      location.assign('/trips/' + id + '/days?' + query)
+      let anchor = ''
+      if (result.itemId && event.submitter?.value === 'continue') {
+        query.set('add', data.kind)
+        if (data.beforeId) query.set('before', data.beforeId)
+        anchor = '#add-item'
+      } else if (result.itemId) query.set('target', result.itemId)
+      location.assign('/trips/' + id + '/days?' + query + anchor)
     } catch (error) {
-      message.textContent = error instanceof Error ? error.message : '通信に失敗しました。'
+      message.textContent = error instanceof TypeError || error instanceof SyntaxError
+        ? '通信できませんでした。入力はこの画面に残っています。接続を確認してから再度保存してください。'
+        : error.message
       message.hidden = false
-      button.disabled = false
+      for (const button of buttons) button.disabled = false
       pending = false
     }
   })
