@@ -1,0 +1,62 @@
+for (const form of document.querySelectorAll('form[data-form]')) {
+  let dirty = false
+  let pending = false
+  const action = form.dataset.form
+  const id = form.dataset.id
+  const endpoint = '/api/admin/v1/trips' + (id ? '/' + encodeURIComponent(id) : '')
+  const message = form.querySelector('.form-message')
+  form.addEventListener('input', () => { if (action === 'save') dirty = true })
+  window.addEventListener('beforeunload', event => {
+    if (dirty) { event.preventDefault(); event.returnValue = '' }
+  })
+
+  function updatePrecision(select) {
+    const field = form.elements[select.name.replace('_precision', '_date')]
+    const precision = select.value
+    const placeholders = { day: '例 2027-04-15', month: '例 2027-04', year: '例 2027' }
+    field.disabled = precision === ''
+    field.required = precision !== ''
+    field.placeholder = placeholders[precision] ?? '日付不明'
+  }
+
+  for (const select of form.querySelectorAll('[data-precision]')) {
+    updatePrecision(select)
+    select.addEventListener('change', () => updatePrecision(select))
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (pending) return
+    pending = true
+    const button = form.querySelector('button[type=submit]')
+    button.disabled = true
+    message.hidden = true
+    const data = new FormData(form)
+    const fields = Object.fromEntries(data)
+    if (id) fields.revision = Number(form.dataset.revision)
+    if (action === 'save') {
+      fields.prefectures = data.getAll('prefectures')
+      fields.modes = data.getAll('modes')
+    } else {
+      for (const name of ['confirmPublic', 'confirmPlanned', 'confirmDelete']) fields[name] = data.has(name)
+    }
+    try {
+      const response = await fetch(endpoint + (action === 'save' ? '' : '/' + action), {
+        method: id && action === 'save' ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fields),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message ?? '操作を完了できませんでした。再読み込みしてお試しください。')
+      dirty = false
+      const notice = action === 'save' ? (id ? 'saved' : 'created') : action === 'publish' ? 'published' : action + 'd'
+      location.assign(action === 'delete' ? '/?state=deleted&notice=deleted'
+        : '/trips/' + encodeURIComponent(result.id) + '?notice=' + notice)
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : '通信に失敗しました。'
+      message.hidden = false
+      button.disabled = false
+      pending = false
+    }
+  })
+}

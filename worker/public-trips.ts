@@ -136,21 +136,48 @@ function modeDetails(json: string): { label: string; value: string }[] {
   })
 }
 
-export async function readPublicTrips(db: D1Database): Promise<TripListEntry[]>
-export async function readPublicTrips(db: D1Database, id: string): Promise<TripDetail | undefined>
-export async function readPublicTrips(db: D1Database, id?: string): Promise<TripListEntry[] | TripDetail | undefined> {
+export function readPublicTrips(db: D1Database): Promise<TripListEntry[]>
+export function readPublicTrips(db: D1Database, id: string): Promise<TripDetail | undefined>
+export function readPublicTrips(db: D1Database, id?: string): Promise<TripListEntry[] | TripDetail | undefined> {
+  return readTrips(db, id)
+}
+
+// Admin preview relaxes the trip-level condition for one exact saved revision.
+// Days, items and photos still follow the same public projection and rules.
+const previewScope = `WITH published_trip_ids AS (
+  SELECT id FROM trips WHERE id = ?1 AND revision = ?2 AND deleted_at IS NULL
+), published_days AS (
+  SELECT d.id, d.trip_id FROM trip_days d JOIN published_trip_ids t ON t.id = d.trip_id
+  WHERE d.visibility = 'public'
+), published_items AS (
+  SELECT i.id, i.trip_id, i.day_id, i.kind FROM itinerary_items i JOIN published_days d
+    ON d.id = i.day_id AND d.trip_id = i.trip_id WHERE i.visibility = 'public'
+), published_photos AS (
+  SELECT p.id, p.trip_id, p.item_id FROM photos p JOIN published_trip_ids t ON t.id = p.trip_id
+  WHERE p.visibility = 'public' AND (p.item_id IS NULL OR EXISTS (
+    SELECT 1 FROM published_items i WHERE i.id = p.item_id AND i.trip_id = p.trip_id AND i.kind = 'place'
+  ))
+) `
+
+export async function readAdminPreview(db: D1Database, id: string, revision: number) {
+  return await readTrips(db, id, revision) as TripDetail | undefined
+}
+
+async function readTrips(db: D1Database, id?: string, revision?: number) {
+  const prefix = revision === undefined ? '' : previewScope
+  const scopedArgs = id === undefined ? [] : revision === undefined ? [id] : [id, revision]
   const where = id === undefined ? '' : 'WHERE t.id = ?1'
   const photoWhere = (where ? where + ' AND' : 'WHERE') +
     " p.storage_kind = 'asset' AND p.demo = 1 AND p.storage_key IN (" + demoKeys.map(() => '?').join(',') + ')' +
     (id === undefined ? ' AND c.photo_id IS NOT NULL' : '')
   const queries = listQueries.map((query, index) => {
     const photos = index === 4
-    const args = [...(id === undefined ? [] : [id]), ...(photos ? demoKeys : [])]
-    return db.prepare(`${query} ${photos ? photoWhere : where} ORDER BY ${listOrders[index]}`).bind(...args)
+    const args = [...scopedArgs, ...(photos ? demoKeys : [])]
+    return db.prepare(`${prefix}${query} ${photos ? photoWhere : where} ORDER BY ${listOrders[index]}`).bind(...args)
   })
   if (id !== undefined) {
     for (const [index, query] of detailQueries.entries()) {
-      queries.push(db.prepare(`${query} ${where} ORDER BY ${detailOrders[index]}`).bind(id))
+      queries.push(db.prepare(`${prefix}${query} ${where} ORDER BY ${detailOrders[index]}`).bind(...scopedArgs))
     }
   }
 
