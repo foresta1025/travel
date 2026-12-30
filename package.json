@@ -20,7 +20,9 @@
     "admin:local:test": "node --disable-warning=ExperimentalWarning --test scripts/admin-access.test.mjs",
     "admin:browser:test": "node scripts/admin-browser.test.mjs",
     "itinerary:local:test": "node --test scripts/itinerary-api.test.mjs",
-    "itinerary:browser:test": "node scripts/itinerary-browser.test.mjs"
+    "itinerary:browser:test": "node scripts/itinerary-browser.test.mjs",
+    "backup:local": "node scripts/restore-backup.mjs",
+    "backup:local:test": "node --test scripts/backup.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

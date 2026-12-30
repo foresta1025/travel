@@ -1,6 +1,6 @@
 import { escape, page } from './admin-pages.ts'
 import type { readItinerary, Day, Item, Segment, Waypoint } from './admin-itinerary.ts'
-import { missingDates, publicationTargets } from './admin-itinerary.ts'
+import { deletionImpact, missingDates, publicationTargets } from './admin-itinerary.ts'
 import type { tripLookups } from './admin-trips.ts'
 import { modeFields, modeIcons, modeLabels, timeKeys, timeLabels, visitLabels, type Clocks, type ModeKey, type TimesRow } from './itinerary-fields.ts'
 
@@ -38,6 +38,15 @@ const feedback = '<p class="form-message" role="status" aria-live="polite" hidde
 function form(editor: Editor, op: string, body: string, editorForm = false) {
   return `<form class="${editorForm ? 'itinerary-form' : 'itinerary-action'}" method="post" data-itinerary="${escape(editor.trip.id)}"${editorForm ? ' data-itinerary-editor' : ''}>
     ${hidden('op', op)}${hidden('revision', editor.trip.revision)}${body}${feedback}</form>`
+}
+
+function deleteSummary(editor: Editor, items: Item[], title: string) {
+  const impact = deletionImpact(editor, items)
+  return `<div class="delete-impact"><p><strong>削除対象</strong> ${escape(title)}</p>
+    <p>訪問地点 ${impact.places}件、移動区間 ${impact.legs}件、経由地 ${impact.waypoints}件、乗車区間 ${impact.segments}件、写真の登録 ${impact.photos}件を削除します。</p>
+    ${impact.cover ? '<p>旅行のカバー写真の指定も解除されます。</p>' : ''}
+    ${impact.references ? `<p>参照元の移動区間 ${impact.references}件は残し、解除した地点名は管理画面だけに表示します。</p>` : ''}
+    <p>削除した項目は個別に元に戻せません。</p></div>`
 }
 
 function loc(value?: string | null) {
@@ -86,7 +95,8 @@ function operationBar(editor: Editor, day: Day, item: Item, i: number, count: nu
       ${editor.days.length > 1 ? form(editor, 'item-move', ids + `<label class="item">移動先の日
         <select name="targetDayId" required><option value="">選択</option>${editor.days.filter(row => row.id !== day.id).map(row =>
           option(row.id, `${row.position}日目 ${row.title || row.date || '日付不明'}`)).join('')}</select></label>` + submit('末尾へ移動する', 'button secondary')) : ''}
-      ${form(editor, 'item-delete', ids + '<label class="confirmation"><input type="checkbox" name="confirm" required> この項目を削除する</label>' + submit('削除', 'button danger'))}
+      ${form(editor, 'item-delete', ids + deleteSummary(editor, [item], nameOf(item)) +
+        '<label class="confirmation"><input type="checkbox" name="confirm" required> この項目を削除する</label>' + submit('削除', 'button danger'))}
     </details>
   </div>`
 }
@@ -195,7 +205,8 @@ function itemForm(editor: Editor, day: Day, lookup: Lookup, kind: 'place' | 'leg
     ${kind === 'leg' ? repeating('waypoints', '経由地', waypoints.map(waypointRow).join(''), waypointRow(), waypoints.length > 0) +
       repeating('segments', '乗車区間・乗り換え', segments.map(segmentRow).join(''), segmentRow(), segments.length > 0) +
       '<label class="check-line"><input name="segments_complete" type="checkbox"' + (item?.segments_complete ? ' checked' : '') + '> 乗車区間で全経路を記録した</label>' : ''}
-    <div class="actions">${submit(item ? '項目を保存' : '項目を追加')}</div>`, true)
+    <div class="actions">${submit(item ? '項目を保存' : '項目を追加')}${item ? '' :
+      '<button type="submit" class="button secondary" value="continue">追加して続ける</button>'}</div>`, true)
 }
 
 function dayForm(editor: Editor, day?: Day) {
@@ -226,6 +237,16 @@ export function itineraryPage(editor: Editor, lookup: Lookup, url: URL) {
   const kind = add === 'place' || add === 'leg' ? add : undefined
   const before = url.searchParams.get('before')
   const focusItem = url.searchParams.get('focus')
+  const pageSize = 30
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize))
+  const target = focusItem ?? before ?? url.searchParams.get('target')
+  const targetIndex = rows.findIndex(item => item.id === target)
+  const requested = Number(url.searchParams.get('page'))
+  const pageNumber = targetIndex >= 0 ? Math.floor(targetIndex / pageSize) + 1 : kind ? pages
+    : Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, pages)) : 1
+  const offset = (pageNumber - 1) * pageSize
+  const visible = rows.slice(offset, offset + pageSize)
+  const pageLink = (number: number, label: string) => `<a class="button secondary" href="${tripUrl}&page=${number}#timeline">${label}</a>`
   const dates = missingDates(editor)
   const bulk = url.searchParams.get('bulk')
   const scope = bulk === 'day' ? sel?.id : undefined
@@ -265,13 +286,18 @@ export function itineraryPage(editor: Editor, lookup: Lookup, url: URL) {
             ${editor.days.indexOf(sel) < editor.days.length - 1 ? form(editor, 'day-order', hidden('dayId', sel.id) + hidden('direction', 'down') + submit('↓ 日を下へ', 'button secondary')) : ''}
             </div>
             <details class="edit-section"><summary>この日を削除</summary>${form(editor, 'day-delete', hidden('dayId', sel.id) +
+              deleteSummary(editor, rows, `${sel.position}日目 ${sel.title ?? sel.date ?? '日付不明'}`) +
               '<label class="confirmation"><input type="checkbox" name="confirm" required> この日と時程項目を削除する</label>' + submit('日別記録を削除', 'button danger'))}</details>
           </details>
           <a class="button secondary" href="${tripUrl}&bulk=day#bulk">この日の公開対象を指定</a>
         </section>
-        <section class="timeline-editor" aria-label="時程表">
+        <section class="timeline-editor" id="timeline" aria-label="時程表">
         <div class="list-title"><h2>時程表</h2><span class="hint">${rows.length}件</span></div>
-        ${rows.map((item, i) => `
+        ${pages > 1 ? `<nav class="actions itinerary-pagination" aria-label="時程表のページ切り替え">
+          ${pageNumber > 1 ? pageLink(pageNumber - 1, '前の項目') : ''}
+          <span>${offset + 1}–${offset + visible.length}件目</span>
+          ${pageNumber < pages ? pageLink(pageNumber + 1, '次の項目') : ''}</nav>` : ''}
+        ${visible.map((item, i) => `
           ${kind && before === item.id ? addEditor(editor, sel, lookup, kind, item.id) : ''}
           <details class="panel itinerary-entry" id="item-${escape(item.id)}"${focusItem === item.id ? ' open' : ''}>
             <summary><span class="time-stamp">${escape(displayTime(item))}</span><span class="entry-title"><span aria-hidden="true">${item.kind === 'place' ? '📍' : modeIcons[item.mode ?? 'other']}</span>
@@ -280,10 +306,10 @@ export function itineraryPage(editor: Editor, lookup: Lookup, url: URL) {
               <a href="${tripUrl}&add=place&before=${encodeURIComponent(item.id)}#add-item">この前に地点を追加</a>
               <a href="${tripUrl}&add=leg&before=${encodeURIComponent(item.id)}#add-item">この前に移動を追加</a>
             </div>${itemForm(editor, sel, lookup, item.kind, item)}
-              ${operationBar(editor, sel, item, i, rows.length)}</div>
+              ${operationBar(editor, sel, item, offset + i, rows.length)}</div>
           </details>`).join('')}
         ${!rows.length && !kind ? '<p class="panel empty">時程項目はまだありません。</p>' : ''}
-        ${kind && !rows.some(item => item.id === before) ? addEditor(editor, sel, lookup, kind) : ''}
+        ${kind && targetIndex < 0 ? addEditor(editor, sel, lookup, kind) : ''}
         <div class="actions quick-add"><a class="button" href="${tripUrl}&add=place#add-item">＋ 訪問地点を追加</a>
           <a class="button secondary" href="${tripUrl}&add=leg#add-item">＋ 移動区間を追加</a></div>
         </section>` : '<p class="panel empty">日別記録を追加すると、時程表を編集できます。</p>'}

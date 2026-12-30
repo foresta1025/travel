@@ -1,6 +1,7 @@
 import { accessPolicy, accessVerifier, type AccessSettings } from './access.ts'
 import { AdminError, changeAdminTrip, listAdminTrips, readAdminTrip, saveAdminTrip, tripLookups } from './admin-trips.ts'
-import { deletePage, editPage, listPage, missingPage, previewPage, restorePage } from './admin-pages.ts'
+import { dataPage, deletePage, editPage, listPage, missingPage, previewPage, restorePage } from './admin-pages.ts'
+import { readBackup } from './backup-format.ts'
 import { readAdminPreview } from './public-trips'
 import { changeItinerary, readItinerary } from './admin-itinerary.ts'
 import { itineraryPage } from './itinerary-pages.ts'
@@ -58,6 +59,18 @@ async function payload(request: Request, origin: string): Promise<unknown> {
 }
 
 async function adminApi(request: Request, db: D1Database, url: URL) {
+  if (url.pathname === '/api/admin/v1/export') {
+    if (request.method !== 'GET') return badMethod('GET')
+    const backup = await readBackup(db)
+    const timestamp = backup.created_at.replace(/[:.]/g, '-')
+    const payload = JSON.stringify(backup)
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
+    const checksum = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
+    return new Response(`${payload.slice(0, -1)},"sha256":"${checksum}"}`, { headers: {
+      ...headers, 'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="travel-archive-backup-${timestamp}.json"`,
+    } })
+  }
   if (url.pathname === '/api/admin/v1/session') {
     return request.method === 'GET' ? json({ authenticated: true }) : badMethod('GET')
   }
@@ -91,6 +104,7 @@ async function adminPages(db: D1Database, url: URL) {
   const photo = previewImages.get(url.pathname)
   if (photo) return new Response(photo, { headers: { ...headers, 'Content-Type': 'image/webp' } })
   if (url.pathname === '/') return content(listPage(await listAdminTrips(db, url.searchParams), url))
+  if (url.pathname === '/data') return content(dataPage())
   if (url.pathname === '/trips/new') return content(editPage(await tripLookups(db)))
   const match = url.pathname.match(/^\/trips\/([\w-]+)(?:\/(preview|delete|days))?$/)
   if (!match) return content(missingPage(), undefined, 404)
