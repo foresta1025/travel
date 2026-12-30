@@ -17,7 +17,8 @@
     "api:local:test": "node --test scripts/public-api.test.mjs",
     "dev:fixtures": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2b-preview",
     "admin:local": "wrangler dev --local --config wrangler.local-admin.jsonc --ip 127.0.0.1 --port 8789 --persist-to .wrangler/phase-2a",
-    "admin:local:test": "node --disable-warning=ExperimentalWarning --test scripts/admin-access.test.mjs"
+    "admin:local:test": "node --disable-warning=ExperimentalWarning --test scripts/admin-access.test.mjs",
+    "admin:browser:test": "node scripts/admin-browser.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261227.1",
+    "playwright-core": "1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "wrangler": "4.177.0"

@@ -31,3 +31,5 @@ npm run dev:fixtures
 - [第1段階の試験公開ガイド](docs/cloudflare-workers-preview.md) — v0.1専用の記録
 
 2-Cの認証テストとCloudflare側の設定手順は [2-C 管理用WorkerとAccessのガイド](docs/phase-2c-admin-access.md) を参照してください。第2段階のブランチはローカル検証用です。既存の公開サイト向けの `wrangler.jsonc` と公開先は第1段階のままです。
+
+旅行の新規作成・編集、公開確認、削除と復元については [2-D 旅行管理画面ガイド](docs/phase-2d-trip-admin.md) を参照してください。
