@@ -74,18 +74,18 @@ img { display: block; width: 100%; }
 .stat dd { font-size: 1.55rem; font-weight: 800; line-height: 1.3; letter-spacing: -.03em; margin-top: 3px; }
 .stat dd > span { font-size: .76rem; margin-left: 5px; letter-spacing: 0; }
 .recent-section { margin-top: 30px; }
-.recent-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.recent-trip { display: flex; align-items: center; gap: clamp(8px, 1.4vw, 16px); padding: 10px clamp(10px, 1.7vw, 20px); border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-.recent-trip:hover { border-color: #b4c8ba; }
-.recent-trip-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.recent-trip-heading, .recent-trip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
-.recent-trip-heading h3 { font-size: 1.06rem; }
-.recent-trip-meta { margin-top: 6px; }
-.recent-thumbnail { position: relative; flex: none; width: clamp(70px, 10vw, 120px); aspect-ratio: 1.55; overflow: hidden; border-radius: 8px; }
-.recent-thumbnail img { height: 100%; object-fit: cover; }
-.recent-thumbnail .demo-label { right: 3px; bottom: 3px; padding: 2px 4px; }
-.recent-trip .card-arrow { flex: none; }
-.recent-trip:hover .card-arrow { background: var(--forest); color: white; }
+.trip-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.trip-row { display: flex; align-items: center; gap: clamp(8px, 1.4vw, 16px); padding: 10px clamp(10px, 1.7vw, 20px); border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.trip-row:hover { border-color: #b4c8ba; }
+.trip-row-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.trip-row-heading, .trip-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.trip-row-heading h3 { font-size: 1.06rem; }
+.trip-row-meta { margin-top: 6px; }
+.trip-thumbnail { position: relative; flex: none; width: clamp(70px, 10vw, 120px); aspect-ratio: 1.55; overflow: hidden; border-radius: 8px; }
+.trip-thumbnail img { height: 100%; object-fit: cover; }
+.trip-thumbnail .demo-label { right: 3px; bottom: 3px; padding: 2px 4px; }
+.trip-row .card-arrow { flex: none; }
+.trip-row:hover .card-arrow { background: var(--forest); color: white; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head h2 { font-size: clamp(1.24rem, 2.1vw, 1.62rem); font-weight: 800; }
 

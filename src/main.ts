@@ -120,18 +120,18 @@ function tripCard({ trip, cover }: TripListEntry) {
   </article>`
 }
 
-function recentTrip({ trip, cover }: TripListEntry) {
+function tripListRow({ trip, cover }: TripListEntry) {
   return `<li>
-    <a class="recent-trip" href="${tripUrl(trip.id)}">
-      <div class="recent-trip-copy">
-        <div class="recent-trip-heading"><h3>${html(trip.title)}</h3>${badge(trip)}</div>
-        <div class="recent-trip-meta">
+    <a class="trip-row" href="${tripUrl(trip.id)}">
+      <div class="trip-row-copy">
+        <div class="trip-row-heading"><h3>${html(trip.title)}</h3>${badge(trip)}</div>
+        <div class="trip-row-meta">
           <span class="card-date">${icon('calendar-days')}${html(period(trip))}</span>
           <span class="card-geography">${icon('map-pin')}${tripGeography(trip)}</span>
           ${transportLabels(trip)}
         </div>
       </div>
-      ${cover ? `<div class="recent-thumbnail">
+      ${cover ? `<div class="trip-thumbnail">
         ${photoImage(cover)}
         ${cover.demo ? '<span class="demo-label">デモ画像</span>' : ''}
       </div>` : ''}
@@ -170,7 +170,7 @@ function home(entries: TripListEntry[]) {
     </section>
     <section class="recent-section">
       <div class="section-head"><h2>最近の旅行</h2><a class="text-link" href="/trips">すべての旅行 ${icon('arrow-right')}</a></div>
-      <ul class="recent-list">${entries.slice(0, 3).map(recentTrip).join('')}</ul>
+      <div class="card-grid">${entries.slice(0, 3).map(tripCard).join('')}</div>
     </section>`, 'home')
 }
 
@@ -199,7 +199,7 @@ function listPage(entries: TripListEntry[]) {
       </label>
     </form>
     <div class="list-status"><p id="result-count" role="status"></p><span>新しい順</span></div>
-    <div id="results" class="card-grid"></div>`, 'trips')
+    <div id="results"></div>`, 'trips')
 }
 
 function activateFilters(entries: TripListEntry[]) {
@@ -220,7 +220,7 @@ function activateFilters(entries: TripListEntry[]) {
       keywords.every(word => searchText.normalize('NFKC').toLowerCase().includes(word)),
     )
     count.textContent = `${filtered.length}件の旅行`
-    results.innerHTML = filtered.length ? filtered.map(tripCard).join('') : `
+    results.innerHTML = filtered.length ? `<ul class="trip-list" role="list">${filtered.map(tripListRow).join('')}</ul>` : `
       <div class="empty-state">${icon('search')}
         <h2>条件に一致する旅行がありません</h2>
         <button type="button" class="button button-outline" id="clear-filters">絞り込みを解除</button>
