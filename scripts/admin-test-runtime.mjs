@@ -37,8 +37,12 @@ export async function startAdminTestRuntime(prepare = seedAccessFixtures) {
   const state = await mkdtemp(join(root, 'admin-'))
   let admin
   let viewer
+  async function stopWorkers() {
+    await Promise.all([admin?.stop(), viewer?.stop()])
+    admin = viewer = undefined
+  }
   async function stop() {
-    try { await Promise.all([admin?.stop(), viewer?.stop()]) }
+    try { await stopWorkers() }
     finally { await rm(state, { recursive: true, force: true }) }
   }
 
@@ -86,11 +90,19 @@ export default createAdminWorker(accessVerifier(() => createLocalJWKSet(${JSON.s
     admin = await unstable_dev(testEntry, {
       ...options, port, config: join(projectRoot, 'wrangler.local-admin.jsonc'), vars: config,
     })
+    const adminReady = await admin.fetch(config.ADMIN_ORIGIN + '/api/admin/v1/trips', {
+      headers: { 'Cf-Access-Jwt-Assertion': await token() }, signal: AbortSignal.timeout(15000),
+    })
+    await adminReady.text()
+    if (!adminReady.ok) throw new Error(`Local admin startup failed: ${adminReady.status}`)
     viewer = await unstable_dev(join(projectRoot, 'worker/index.ts'), {
       ...options, port: 0, config: localConfig,
     })
+    const viewerReady = await viewer.fetch('/api/v1/trips', { signal: AbortSignal.timeout(15000) })
+    await viewerReady.text()
+    if (!viewerReady.ok) throw new Error(`Local viewer startup failed: ${viewerReady.status}`)
 
-    return { admin, viewer, config, token, wrongKey, now, stop }
+    return { admin, viewer, config, token, wrongKey, now, stop, stopWorkers, openDb: () => openLocalD1(state) }
   } catch (error) {
     await stop()
     throw error

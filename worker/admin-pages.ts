@@ -1,4 +1,5 @@
-import type { Photo, TripDetail } from '../src/data/types'
+import { visitLabels as visits } from './itinerary-fields.ts'
+import type { EventTimeKey, EventTimes, Photo, TripDetail } from '../src/data/types'
 import { travelLabels, visibilityLabels, type AdminTrip, type AdminTripRow, type listAdminTrips, type tripLookups } from './admin-trips.ts'
 
 export function escape(value: unknown) {
@@ -19,15 +20,16 @@ const announcements: Record<string, string> = {
   published: '旅行を公開しました。',
   deleted: '旅行を削除しました。削除済み一覧から復元できます。',
   restored: '旅行を下書きとして復元しました。',
+  itinerary_saved: '日別・時程の変更を保存しました。',
 }
 
-function page(title: string, content: string, notice?: string | null) {
+export function page(title: string, content: string, notice?: string | null) {
   const message = notice && Object.hasOwn(announcements, notice) ? announcements[notice] : ''
   return `<!doctype html>
 <html lang="ja">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)} | Travel Archive</title><link rel="stylesheet" href="/assets/admin.css">
-<script type="module" src="/assets/admin.js"></script></head>
+<script type="module" src="/assets/admin.js"></script><script type="module" src="/assets/itinerary.js"></script></head>
 <body>
 <header class="masthead"><div class="wrap masthead-inner">
 <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">旅</span><span>Travel Archive</span></a>
@@ -145,7 +147,7 @@ export function editPage(lookups: Awaited<ReturnType<typeof tripLookups>>, trip?
       ${trip ? `<a class="button secondary" href="${path}/preview">公開内容を確認</a>` : '<a class="button secondary" href="/">キャンセル</a>'}
       <p class="form-message" role="status" aria-live="polite" hidden></p></div>
     </form>
-    ${trip ? `<section class="panel form-panel next-step"><h2>日別記録・時程</h2><p>詳細な編集は次の段階で追加します。</p><div><a class="button secondary" href="${path}/days">日別記録・時程へ</a></div></section>
+    ${trip ? `<section class="panel form-panel next-step"><h2>日別記録・時程</h2><p>日を追加し、訪問地点や移動区間を編集できます。</p><div><a class="button secondary" href="${path}/days">日別記録・時程へ</a></div></section>
       <a class="danger-link" href="${path}/delete">この旅行を削除</a>` : ''}`, notice)
 }
 
@@ -166,14 +168,17 @@ function detailFields(fields: [string, string | number | undefined][]) {
   return values.length ? `<dl class="preview-meta">${values.map(([key, value]) =>
     `<dt>${escape(key)}</dt><dd>${escape(value)}</dd>`).join('')}</dl>` : ''
 }
-function previewTimes(data: {
-  planned_departure_at?: string; planned_arrival_at?: string
-  actual_departure_at?: string; actual_arrival_at?: string
-}) {
-  return detailFields([
-    ['予定 出発', data.planned_departure_at], ['予定 到着', data.planned_arrival_at],
-    ['実績 出発', data.actual_departure_at], ['実績 到着', data.actual_arrival_at],
-  ].map(([label, value]) => [label!, value ? japanDateTime.format(new Date(value)) : undefined]))
+function previewTimes(data: EventTimes) {
+  const times: [string, EventTimeKey][] = [
+    ['予定 出発', 'planned_departure_at'], ['予定 到着', 'planned_arrival_at'],
+    ['実績 出発', 'actual_departure_at'], ['実績 到着', 'actual_arrival_at'],
+  ]
+  return detailFields(times.map(([label, key]) => {
+    const value = data[key]
+    const clock = data.local_clocks?.[key]
+    return [label, value ? japanDateTime.format(new Date(value))
+      : clock ? `${clock.nextDay ? '翌日 ' : ''}${clock.time}（時刻のみ）` : undefined]
+  }))
 }
 function previewImage(photo: Photo) {
   const name = photo.storage_key.split('/').at(-1)
@@ -184,7 +189,9 @@ function previewTimeline(days: TripDetail['days']) {
   if (!days.length) return '<p>公開対象の時程はありません。</p>'
   return days.map(({ day, items }) => `<section class="preview-day">
     <h3>${day.day_number}日目 ${escape(day.date ?? '日付不明')} ${escape(day.title)}</h3>
+    ${day.summary ? `<p>${escape(day.summary)}</p>` : ''}
     ${day.note ? `<p>${escape(day.note)}</p>` : ''}
+    ${detailFields([['宿泊先', day.lodging], ['移動距離（km）', day.distance_km]])}
     ${items.length ? `<ol class="preview-items">${items.map(item => {
       const { detail } = item
       const fields = item.type === 'leg'
@@ -198,6 +205,8 @@ function previewTimeline(days: TripDetail['days']) {
             ['番号', segment.service_number], ['出発地', segment.origin_name], ['到着地', segment.destination_name],
             ['距離（km）', segment.distance_km]])}${previewTimes(segment)}</div>`).join('')
         : detailFields([['種類', item.detail.category], ['住所', item.detail.address],
+          ['都道府県・市区町村', [item.detail.prefecture_name, item.detail.municipality_name].filter(Boolean).join(' ')],
+          ['訪問区分', item.detail.visit_kind ? visits[item.detail.visit_kind as keyof typeof visits] : undefined],
           ['緯度', item.detail.latitude], ['経度', item.detail.longitude], ['地図', detail.map_url],
           ['関連リンク', item.detail.website_url]]) + item.photos.map(previewImage).join('')
       return `<li><strong>${escape(item.type === 'leg' ? modeLabels[item.detail.mode] : item.detail.name)}</strong>
@@ -241,14 +250,6 @@ export function restorePage(trip: AdminTrip) {
     <section class="page-head"><div><h1>${escape(trip.title)}</h1><p>${escape(period(trip))}</p></div><span class="badge deleted">削除済み</span></section>
     <section class="panel form-panel"><p>復元すると下書きに戻ります。公開するには、復元後に公開内容を確認してください。</p>
       ${actionForm(trip, 'restore', '', '下書きとして復元')}</section>`)
-}
-
-export function daysPage(trip: AdminTrip) {
-  return page('日別記録・時程', `<nav class="crumb"><a href="/">旅行一覧</a><span aria-hidden="true">›</span>
-    <a href="${tripPath(trip.id)}">旅行の編集</a></nav>
-    <section class="page-head"><div><h1>日別記録・時程</h1><p>${escape(trip.title)}</p></div></section>
-    <section class="panel form-panel"><p>日別記録と時程の編集は2-Eで追加予定です。</p>
-      <div><a class="button secondary" href="${tripPath(trip.id)}">旅行の編集に戻る</a></div></section>`)
 }
 
 export function missingPage() {

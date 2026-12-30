@@ -1,7 +1,7 @@
 import '@fontsource-variable/manrope'
 import './style.css'
 import { travelRepository } from './data/repository'
-import type { Mode, Photo, Segment, TimelineItem, Trip, TripDetail, TripListEntry } from './data/types'
+import type { EventTimeKey, EventTimes, Mode, Photo, Segment, TimelineItem, Trip, TripDetail, TripListEntry } from './data/types'
 
 const svg = import.meta.glob<string>(
   '/node_modules/lucide-static/icons/{compass,map-pin,calendar-days,route,arrow-right,arrow-left,arrow-up-right,chevron-down,chevron-right,train-front,car-front,plane,footprints,bus,ship,search,image,clock,move-horizontal,panels-top-left,list,menu,notebook-text,map-pinned}.svg',
@@ -266,17 +266,26 @@ function placePhotos(photos: Photo[]) {
   </figure>`).join('')
 }
 
-function timeFields(detail: Pick<Segment, 'planned_arrival_at' | 'planned_departure_at' | 'actual_arrival_at' | 'actual_departure_at'>, date: string | null, arrivalFirst: boolean): Field[] {
+function eventLabel(detail: EventTimes, key: EventTimeKey, date: string | null) {
+  const time = detail[key]
+  const clock = detail.local_clocks?.[key]
+  if (time) return timeLabel(time, date)
+  if (clock) return `${clock.nextDay ? '翌日 ' : ''}${clock.time.slice(0, 5)}（時刻のみ）`
+}
+
+function timeFields(detail: EventTimes, date: string | null, arrivalFirst: boolean): Field[] {
   const arrivals: Field[] = [
-    ['到着（実績）', detail.actual_arrival_at ? timeLabel(detail.actual_arrival_at, date) : undefined],
-    ['到着（予定）', detail.planned_arrival_at ? timeLabel(detail.planned_arrival_at, date) : undefined],
+    ['到着（実績）', eventLabel(detail, 'actual_arrival_at', date)],
+    ['到着（予定）', eventLabel(detail, 'planned_arrival_at', date)],
   ]
   const departures: Field[] = [
-    ['出発（実績）', detail.actual_departure_at ? timeLabel(detail.actual_departure_at, date) : undefined],
-    ['出発（予定）', detail.planned_departure_at ? timeLabel(detail.planned_departure_at, date) : undefined],
+    ['出発（実績）', eventLabel(detail, 'actual_departure_at', date)],
+    ['出発（予定）', eventLabel(detail, 'planned_departure_at', date)],
   ]
   return arrivalFirst ? [...arrivals, ...departures] : [...departures, ...arrivals]
 }
+
+const visitLabels: Record<string, string> = { visit: '訪問', stay: '宿泊', stop: '接地', pass: '通過' }
 
 function rideSegments(segments: Segment[], date: string | null) {
   if (!segments.length) return ''
@@ -293,10 +302,10 @@ function rideSegments(segments: Segment[], date: string | null) {
 
 function timelineRow(item: TimelineItem, date: string | null) {
   const detail = item.detail
-  const actual = item.type === 'place'
-    ? detail.actual_arrival_at ?? detail.actual_departure_at : detail.actual_departure_at
-  const planned = item.type === 'place'
-    ? detail.planned_arrival_at ?? detail.planned_departure_at : detail.planned_departure_at
+  const actual = eventLabel(detail, item.type === 'place' ? 'actual_arrival_at' : 'actual_departure_at', date)
+    ?? eventLabel(detail, item.type === 'place' ? 'actual_departure_at' : 'actual_arrival_at', date)
+  const planned = eventLabel(detail, item.type === 'place' ? 'planned_arrival_at' : 'planned_departure_at', date)
+    ?? eventLabel(detail, item.type === 'place' ? 'planned_departure_at' : 'planned_arrival_at', date)
   const when = actual ?? planned
   const rowType = item.type === 'place' ? 'place' : item.detail.mode
   const title = item.type === 'place' ? item.detail.name : modes[item.detail.mode].label
@@ -308,6 +317,8 @@ function timelineRow(item: TimelineItem, date: string | null) {
   const body = item.type === 'place'
     ? fields([
       ...times, ['住所', item.detail.address],
+      ['都道府県・市区町村', [item.detail.prefecture_name, item.detail.municipality_name].filter(Boolean).join(' ')],
+      ['訪問区分', item.detail.visit_kind ? visitLabels[item.detail.visit_kind] : undefined],
       ['座標', item.detail.latitude != null && item.detail.longitude != null
         ? `${item.detail.latitude}, ${item.detail.longitude}` : undefined],
     ]) + placePhotos(item.photos)
@@ -324,7 +335,7 @@ function timelineRow(item: TimelineItem, date: string | null) {
     <details>
       <summary>
         <span class="row-marker">${icon(marker)}</span>
-        <span class="row-time ${when ? '' : 'unknown'}">${timeLabel(when, date)}${!actual && planned ? '<small>予定</small>' : ''}</span>
+        <span class="row-time ${when ? '' : 'unknown'}">${html(when ?? '未登録')}${!actual && planned ? '<small>予定</small>' : ''}</span>
         <span class="row-title"><strong>${html(title)}</strong>${subtitle ? `<small>${html(subtitle)}</small>` : ''}</span>
         <span class="row-chevron">${icon('chevron-down')}</span>
       </summary>
@@ -345,7 +356,10 @@ function timeline({ days }: TripDetail) {
       <div class="day-heading">
         <div><h3 id="day-title-${i}">${day.day_number}日目 <span>${day.date ? html(dateLabel(day.date)) : '日付未登録'}</span></h3>
           ${day.title ? `<p><strong>${html(day.title)}</strong></p>` : ''}
+          ${day.summary ? `<p>${html(day.summary)}</p>` : ''}
           ${day.note ? `<p>${html(day.note)}</p>` : ''}
+          ${day.lodging ? `<p>宿泊先 ${html(day.lodging)}</p>` : ''}
+          ${day.distance_km != null ? `<p>移動距離 ${html(distance(day.distance_km))}</p>` : ''}
         </div>
         ${items.length ? `<div class="bulk-actions">
           <button type="button" data-bulk="open">すべて展開</button>

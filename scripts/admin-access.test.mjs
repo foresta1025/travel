@@ -57,7 +57,7 @@ test('admin Worker using local D1 and signed test credentials', async t => {
     assert.match(await html.text(), /旅行一覧/)
     const days = await fetchAdmin('/trips/hokuriku/days', valid)
     assert.equal(days.status, 200)
-    assert.match(await days.text(), /2-Eで追加予定/)
+    assert.match(await days.text(), /時程表/)
     assert.equal(html.headers.get('Cache-Control'), 'private, no-store')
     assert.match(html.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/)
     const session = await fetchAdmin(sessionPath, valid)
