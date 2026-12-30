@@ -327,13 +327,7 @@
       "destination_item_id": "hokuriku-1-hotel",
       "departure_at": "2027-01-16T16:30:00+09:00",
       "arrival_at": "2027-01-16T18:30:00+09:00",
-      "route_note": "富山市内を経由して宿へ。",
-      "mode_details": [
-        {
-          "label": "車両",
-          "value": "レンタカー"
-        }
-      ]
+      "route_note": "富山市内を経由して宿へ。"
     },
     {
       "item_id": "hokuriku-2-walk-out",

@@ -98,6 +98,10 @@ function frame(content: string, active: 'home' | 'trips') {
     </div></footer>`
 }
 
+function tripGeography(trip: Trip) {
+  return html([trip.region, ...trip.prefectures].filter(Boolean).join('・') || '地域未登録')
+}
+
 function tripCard({ trip, cover }: TripListEntry) {
   return `<article class="trip-card">
     <a href="${tripUrl(trip.id)}">
@@ -106,7 +110,7 @@ function tripCard({ trip, cover }: TripListEntry) {
         ${cover?.demo ? '<span class="demo-label">デモ画像</span>' : ''}
       </div>
       <div class="card-body">
-        <div class="card-geography">${icon('map-pin')}${html([trip.region, ...trip.prefectures].filter(Boolean).join('・') || '地域未登録')}</div>
+        <div class="card-geography">${icon('map-pin')}${tripGeography(trip)}</div>
         <h3>${html(trip.title)}</h3>
         <div class="card-date">${icon('calendar-days')}<span>${html(period(trip))}</span></div>
         <div class="card-modes">${transportLabels(trip)}</div>
@@ -114,6 +118,26 @@ function tripCard({ trip, cover }: TripListEntry) {
       </div>
     </a>
   </article>`
+}
+
+function recentTrip({ trip, cover }: TripListEntry) {
+  return `<li>
+    <a class="recent-trip" href="${tripUrl(trip.id)}">
+      <div class="recent-trip-copy">
+        <div class="recent-trip-heading"><h3>${html(trip.title)}</h3>${badge(trip)}</div>
+        <div class="recent-trip-meta">
+          <span class="card-date">${icon('calendar-days')}${html(period(trip))}</span>
+          <span class="card-geography">${icon('map-pin')}${tripGeography(trip)}</span>
+          ${transportLabels(trip)}
+        </div>
+      </div>
+      ${cover ? `<div class="recent-thumbnail">
+        ${photoImage(cover)}
+        ${cover.demo ? '<span class="demo-label">デモ画像</span>' : ''}
+      </div>` : ''}
+      <span class="card-arrow">${icon('arrow-right')}</span>
+    </a>
+  </li>`
 }
 
 function stat(iconName: string, title: string, value: string | number, unit = '') {
@@ -146,7 +170,7 @@ function home(entries: TripListEntry[]) {
     </section>
     <section class="recent-section">
       <div class="section-head"><h2>最近の旅行</h2><a class="text-link" href="/trips">すべての旅行 ${icon('arrow-right')}</a></div>
-      <div class="card-grid">${entries.slice(0, 3).map(tripCard).join('')}</div>
+      <ul class="recent-list">${entries.slice(0, 3).map(recentTrip).join('')}</ul>
     </section>`, 'home')
 }
 
@@ -315,7 +339,7 @@ function detailPage(detail: TripDetail) {
           <h1>${html(trip.title)}</h1>
           <div class="trip-meta">
             <span>${icon('calendar-days')} ${html(period(trip))}</span>
-            <span>${icon('map-pin')} ${html([trip.region, ...trip.prefectures].filter(Boolean).join('・') || '地域未登録')}</span>
+            <span>${icon('map-pin')} ${tripGeography(trip)}</span>
           </div>
           <p>${html(trip.summary)}</p>
         </div>
@@ -326,11 +350,16 @@ function detailPage(detail: TripDetail) {
         <aside class="trip-overview" aria-labelledby="overview-title">
           <h2 id="overview-title">${icon('notebook-text')} 旅行情報</h2>
           <div class="overview-body">
+            <div class="overview-prefectures">
+              <p>訪問した都道府県</p>
+              ${trip.prefectures.length
+                ? `<ul>${trip.prefectures.map(prefecture => `<li>${html(prefecture)}</li>`).join('')}</ul>`
+                : '<span class="muted">未登録</span>'}
+            </div>
             <div class="overview-modes"><p>主な交通手段</p><div>${transportLabels(trip)}</div></div>
             ${fields([
               ['日別記録', dayCount ? `${dayCount}日分` : '未登録'],
               ['走行距離', trip.distance_km != null ? distance(trip.distance_km) : '未登録'],
-              ['費用', trip.cost != null ? yen.format(trip.cost) : '未登録'],
             ], 'overview-fields')}
             ${trip.note ? `<p class="item-note">${html(trip.note)}</p>` : ''}
           </div>
