@@ -7,18 +7,22 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2a",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && vite build",
+    "preview": "npm run dev",
     "db:local:migrate": "wrangler d1 migrations apply DB --local --config wrangler.local-d1.jsonc --persist-to .wrangler/phase-2a",
     "db:local:seed": "node scripts/seed-local-d1.mjs",
-    "db:local:test": "node --test scripts/local-d1.test.mjs"
+    "db:local:test": "node --test scripts/local-d1.test.mjs",
+    "db:local:fixtures": "node scripts/seed-preview-d1.mjs",
+    "api:local:test": "node --test scripts/public-api.test.mjs",
+    "dev:fixtures": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2b-preview"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
     "lucide-static": "^1.97.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261227.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "wrangler": "4.177.0"

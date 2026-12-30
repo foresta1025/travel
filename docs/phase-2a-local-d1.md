@@ -1,5 +1,7 @@
 # 第2段階 2-A — ローカルD1の導入
 
+この文書は2-A時点の記録です。2-Bを含むブランチの閲覧画面と起動手順は [2-B ローカル検証ガイド](phase-2b-public-api.md) を参照してください。
+
 第1段階の基準は、PR #1を `main` に取り込んだ `05c0ad4976a37c4ac320e86d890cfb2b280bf8fe` です。2-Aの作業ブランチは `feature/phase-2a-d1` です。
 
 この段階では、[本番向けWorkers設定](../wrangler.jsonc)と既存の閲覧画面はそのままです。[別のローカルD1設定](../wrangler.local-d1.jsonc)だけに `DB` を定義し、コマンドは `--local` を明示します。設定のUUIDはエミュレーター用です。Cloudflareへのログインやクラウド上でのDB作成は不要です。

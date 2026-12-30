@@ -1,4 +1,4 @@
-// For local D1 commands only. The UUID identifies an emulator database.
+// Local validation only. The UUID identifies an emulator database.
 {
   "name": "travel-archive-local-d1",
   "compatibility_date": "2026-01-01",
@@ -11,5 +11,15 @@
       "database_id": "00000000-0000-4000-8000-00000000002a",
       "migrations_dir": "db/migrations"
     }
-  ]
+  ],
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api",
+      "/api/*"
+    ]
+  }
 }

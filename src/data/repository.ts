@@ -1,64 +1,27 @@
-import sample from './sample.json'
-import type { ArchiveData, TimelineItem, TravelRepository, Trip, TripListEntry } from './types'
+import type { TravelRepository, TripDetail, TripListEntry } from './types'
 
-const data = sample as ArchiveData
-const places = new Map(data.places.map(place => [place.item_id, place]))
-const legs = new Map(data.legs.map(leg => [leg.item_id, leg]))
-const photos = new Map(data.photos.map(photo => [photo.id, photo]))
-
-function daysFor(trip: Trip) {
-  return data.trip_days
-    .filter(day => day.trip_id === trip.id)
-    .sort((a, b) => a.day_number - b.day_number)
-}
-
-function itemsFor(dayId: string) {
-  return data.itinerary_items
-    .filter(item => item.day_id === dayId)
-    .sort((a, b) => a.position - b.position)
-}
-
-function listEntry(trip: Trip): TripListEntry {
-  const days = daysFor(trip)
-  const names = days.flatMap(day => itemsFor(day.id).map(item => places.get(item.id)?.name))
-  return {
-    trip,
-    cover: trip.cover_photo_id ? photos.get(trip.cover_photo_id) : undefined,
-    dayCount: days.length,
-    searchText: [trip.title, trip.region, ...trip.prefectures, ...names].join(' '),
+async function request(path: string) {
+  const response = await fetch(path, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!response.headers.get('content-type')?.startsWith('application/json')) {
+    throw new Error('Travel API did not return JSON')
   }
+  return response
 }
 
 export const travelRepository: TravelRepository = {
   async listTrips() {
-    return [...data.trips].sort((a, b) => b.start_date.localeCompare(a.start_date)).map(listEntry)
+    const response = await request('/api/v1/trips')
+    if (!response.ok) throw new Error('Could not load trips')
+    return (await response.json() as { trips: TripListEntry[] }).trips
   },
 
   async getTrip(id) {
-    const trip = data.trips.find(entry => entry.id === id)
-    if (!trip) return undefined
-
-    return {
-      ...listEntry(trip),
-      days: daysFor(trip).map(day => ({
-        day,
-        items: itemsFor(day.id).map((item): TimelineItem => {
-          if (item.type === 'place') {
-            const detail = places.get(item.id)
-            if (!detail) throw new Error(`Missing place for ${item.id}`)
-            return { ...item, type: 'place', detail, photos: data.photos.filter(photo => photo.item_id === item.id) }
-          }
-          const detail = legs.get(item.id)
-          if (!detail) throw new Error(`Missing leg for ${item.id}`)
-          return {
-            ...item,
-            type: 'leg',
-            detail,
-            origin: detail.origin_item_id ? places.get(detail.origin_item_id)?.name : undefined,
-            destination: detail.destination_item_id ? places.get(detail.destination_item_id)?.name : undefined,
-          }
-        }),
-      })),
-    }
+    const response = await request(`/api/v1/trips/${encodeURIComponent(id)}`)
+    if (response.status === 404) return undefined
+    if (!response.ok) throw new Error('Could not load the trip')
+    return await response.json() as TripDetail
   },
 }
