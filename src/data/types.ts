@@ -1,90 +1,63 @@
 export type Mode = 'rail' | 'car' | 'flight' | 'walk' | 'bus' | 'ship' | 'other'
-export type Visibility = 'private' | 'public'
 
 export interface Photo {
-  id: string
-  trip_id: string
-  item_id?: string
   storage_key: string
   caption: string
   alt: string
   demo: boolean
-  visibility: Visibility
 }
 
 export interface Trip {
   id: string
   title: string
-  start_date: string
-  end_date?: string | null
-  date_precision: 'day' | 'month'
+  start_date: string | null
+  end_date: string | null
   summary: string
   status: 'sample' | 'recorded'
+  travel_status: 'unknown' | 'planned' | 'completed'
   region?: string
   prefectures: string[]
   modes: Mode[]
-  distance_km?: number | null
-  cost?: number | null
-  note?: string
-  cover_photo_id?: string
-  visibility: Visibility
+  distance_km?: number
 }
 
-export interface TripDay {
-  id: string
-  trip_id: string
-  date: string
-  day_number: number
-  note?: string
+interface EventTimes {
+  planned_arrival_at?: string
+  planned_departure_at?: string
+  actual_arrival_at?: string
+  actual_departure_at?: string
 }
 
-interface ItineraryItem {
-  id: string
-  day_id: string
-  position: number
-  note?: string
-  visibility: Visibility
+export interface Segment extends EventTimes {
+  operator?: string
+  route?: string
+  service_name?: string
+  service_number?: string
+  origin_name?: string
+  destination_name?: string
+  distance_km?: number
 }
 
-export interface Place {
-  item_id: string
+interface Place extends EventTimes {
   name: string
   category?: string
-  arrival_at?: string | null
-  departure_at?: string | null
   address?: string
-  latitude?: number | null
-  longitude?: number | null
-  prefecture_code?: string
-  municipality_code?: string
+  latitude?: number
+  longitude?: number
   map_url?: string
-  cost?: number | null
+  website_url?: string
 }
 
-export interface Leg {
-  item_id: string
-  origin_item_id?: string
-  destination_item_id?: string
+interface Leg extends EventTimes {
   mode: Mode
-  departure_at?: string | null
-  arrival_at?: string | null
-  waypoints?: string[]
-  distance_km?: number | null
-  fare?: number | null
+  waypoints: string[]
+  segments: Segment[]
+  distance_km?: number
   route_note?: string
   route_source?: string
-  geometry_ref?: string
   map_url?: string
-  mode_details?: { label: string; value: string }[]
-}
-
-export interface ArchiveData {
-  trips: Trip[]
-  trip_days: TripDay[]
-  itinerary_items: (ItineraryItem & { type: 'place' | 'leg' })[]
-  places: Place[]
-  legs: Leg[]
-  photos: Photo[]
+  related_url?: string
+  mode_details: { label: string; value: string }[]
 }
 
 export interface TripListEntry {
@@ -95,8 +68,15 @@ export interface TripListEntry {
 }
 
 export type TimelineItem =
-  | (ItineraryItem & { type: 'place'; detail: Place; photos: Photo[] })
-  | (ItineraryItem & { type: 'leg'; detail: Leg; origin?: string; destination?: string })
+  | { type: 'place'; detail: Place; photos: Photo[]; note?: string }
+  | { type: 'leg'; detail: Leg; origin?: string; destination?: string; note?: string }
+
+interface TripDay {
+  date: string | null
+  day_number: number
+  title?: string
+  note?: string
+}
 
 export interface TripDetail extends TripListEntry {
   days: { day: TripDay; items: TimelineItem[] }[]

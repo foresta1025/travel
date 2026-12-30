@@ -6,7 +6,7 @@ const seedId = 'phase-1-samples-v1'
 
 // The bundled Phase 1 data is the only supported input to this local seed.
 export async function seedPhaseOne(db) {
-  const sample = JSON.parse(await readFile(new URL('../src/data/sample.json', import.meta.url), 'utf8'))
+  const sample = JSON.parse(await readFile(new URL('../db/fixtures/phase-1-sample.json', import.meta.url), 'utf8'))
   const run = await db.prepare('SELECT id FROM import_runs WHERE id = ?').bind(seedId).first()
   if (run) return false
 

@@ -261,3 +261,10 @@ details[open] .row-chevron .icon { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.row-time small { display: block; font-size: .65rem; color: var(--muted); }
+.ride-segments { margin-top: 12px; }
+.ride-segments h4 { margin: 0 0 6px; font-size: .86rem; }
+.ride-segments ol { margin: 0; padding-left: 20px; }
+.ride-segments li { padding-top: 8px; }
+.map-link + .map-link { margin-left: 10px; }
