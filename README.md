@@ -30,4 +30,4 @@ npm run dev:fixtures
 - [2-B 公開API・閲覧画面ガイド](docs/phase-2b-public-api.md) — API、公開条件、動作確認とテスト結果
 - [第1段階の試験公開ガイド](docs/cloudflare-workers-preview.md) — v0.1専用の記録
 
-2-Bのブランチはローカル検証用です。既存の公開サイト向けの `wrangler.jsonc` と公開先は第1段階のままです。
+2-Cの認証テストとCloudflare側の設定手順は [2-C 管理用WorkerとAccessのガイド](docs/phase-2c-admin-access.md) を参照してください。第2段階のブランチはローカル検証用です。既存の公開サイト向けの `wrangler.jsonc` と公開先は第1段階のままです。
