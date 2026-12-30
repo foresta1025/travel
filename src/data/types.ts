@@ -21,7 +21,10 @@ export interface Trip {
   distance_km?: number
 }
 
-interface EventTimes {
+export type EventTimeKey = 'planned_arrival_at' | 'planned_departure_at' | 'actual_arrival_at' | 'actual_departure_at'
+
+export interface EventTimes {
+  local_clocks?: Partial<Record<EventTimeKey, { time: string; nextDay: boolean }>>
   planned_arrival_at?: string
   planned_departure_at?: string
   actual_arrival_at?: string
@@ -42,6 +45,9 @@ interface Place extends EventTimes {
   name: string
   category?: string
   address?: string
+  municipality_name?: string
+  prefecture_name?: string
+  visit_kind?: string
   latitude?: number
   longitude?: number
   map_url?: string
@@ -74,6 +80,9 @@ export type TimelineItem =
 interface TripDay {
   date: string | null
   day_number: number
+  summary?: string
+  lodging?: string
+  distance_km?: number
   title?: string
   note?: string
 }

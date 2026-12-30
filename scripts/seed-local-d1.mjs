@@ -52,7 +52,7 @@ export async function seedPhaseOne(db) {
   }
 
   for (const day of sample.trip_days) {
-    write('INSERT INTO trip_days (id, trip_id, position, date, note) VALUES (?, ?, ?, ?, ?)',
+    write('INSERT INTO trip_days (id, trip_id, position, date, note, publication_excluded) VALUES (?, ?, ?, ?, ?, 1)',
       day.id, day.trip_id, day.day_number, day.date, day.note)
   }
 
@@ -63,9 +63,9 @@ export async function seedPhaseOne(db) {
     // source represents their illustrative schedule, so keep them on the planned side.
     const isRecorded = record.status === 'recorded'
     write(`INSERT INTO itinerary_items (
-      id, trip_id, day_id, position, kind, note,
+      id, trip_id, day_id, position, kind, note, publication_excluded,
       planned_departure_at, planned_arrival_at, actual_departure_at, actual_arrival_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
     item.id, record.id, item.day_id, item.position, item.type, item.note,
     isRecorded ? null : time(detail.departure_at), isRecorded ? null : time(detail.arrival_at),
     isRecorded ? time(detail.departure_at) : null, isRecorded ? time(detail.arrival_at) : null)
@@ -91,7 +91,7 @@ export async function seedPhaseOne(db) {
     leg.route_source, leg.geometry_ref, leg.map_url, JSON.stringify(leg.mode_details ?? []))
 
     for (const [index, waypoint] of (leg.waypoints ?? []).entries()) {
-      write('INSERT INTO leg_waypoints (id, leg_id, position, name) VALUES (?, ?, ?, ?)',
+      write('INSERT INTO leg_waypoints (id, leg_id, position, name, publication_excluded) VALUES (?, ?, ?, ?, 1)',
         `${leg.item_id}-waypoint-${index + 1}`, leg.item_id, index + 1, waypoint)
     }
   }

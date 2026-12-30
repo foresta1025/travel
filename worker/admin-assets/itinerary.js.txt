@@ -1,0 +1,98 @@
+const dirtyForms = new Set()
+
+function readFields(elements) {
+  return Object.fromEntries([...elements].flatMap(input => {
+    if (!input.name || input.disabled || ['submit', 'button'].includes(input.type)) return []
+    if (['radio', 'checkbox'].includes(input.type) && !input.checked) return []
+    return [[input.name, input.value]]
+  }))
+}
+
+function syncMode(form) {
+  const mode = form.querySelector('[name=mode]:checked')?.value
+  if (!mode) return
+  for (const panel of form.querySelectorAll('[data-mode-panel]')) panel.hidden = panel.dataset.modePanel !== mode
+}
+
+for (const form of document.querySelectorAll('form[data-itinerary]')) {
+  const editor = form.hasAttribute('data-itinerary-editor')
+  const dirty = () => { if (editor) dirtyForms.add(form) }
+  let pending = false
+  form.addEventListener('input', dirty)
+  form.addEventListener('change', () => syncMode(form))
+  form.addEventListener('invalid', event => {
+    let panel = event.target.parentElement
+    while (panel && panel !== form.parentElement) {
+      if (panel.tagName === 'DETAILS') panel.open = true
+      panel = panel.parentElement
+    }
+  }, true)
+  form.addEventListener('click', event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const suggestion = button.dataset.suggest
+    if (suggestion) {
+      form.elements.namedItem(suggestion).value = button.dataset.value
+      dirty()
+      return
+    }
+    const list = button.dataset.addRow
+    if (list) {
+      const target = form.querySelector('[data-repeat="' + list + '"]')
+      if (target.children.length >= 40) return
+      const fragment = form.querySelector('[data-template="' + list + '"]').content.cloneNode(true)
+      target.append(fragment)
+      target.lastElementChild.querySelector('input:not([type=hidden])')?.focus()
+      dirty()
+      return
+    }
+    const operation = button.dataset.rowAction
+    if (!operation) return
+    const row = button.closest('[data-row]')
+    const next = row.nextElementSibling
+    const previous = row.previousElementSibling
+    if (operation === 'remove') row.remove()
+    else if (operation === 'up' && previous) previous.before(row)
+    else if (operation === 'down' && next) next.after(row)
+    else return
+    dirty()
+  })
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (pending) return
+    if ([...dirtyForms].some(other => other !== form) &&
+        !window.confirm('別の項目に未保存の入力があります。破棄して操作を続けますか？')) return
+    pending = true
+    const button = form.querySelector('button[type=submit]')
+    const message = form.querySelector('.form-message')
+    message.hidden = true
+    button.disabled = true
+    const data = readFields([...form.elements].filter(element => !element.closest('[data-row]')))
+    data.revision = Number(data.revision)
+    for (const list of form.querySelectorAll('[data-repeat]')) {
+      data[list.dataset.repeat] = [...list.children].map(row => readFields(row.querySelectorAll('input, select, textarea')))
+    }
+    try {
+      const id = encodeURIComponent(form.dataset.itinerary)
+      const response = await fetch('/api/admin/v1/trips/' + id + '/itinerary', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.message ?? '操作を完了できませんでした。')
+      dirtyForms.clear()
+      const query = new URLSearchParams({ notice: 'itinerary_saved' })
+      if (result.dayId) query.set('day', result.dayId)
+      if (result.dayId && data.itemId && ['item-edit', 'item-order', 'item-move'].includes(data.op)) query.set('focus', data.itemId)
+      location.assign('/trips/' + id + '/days?' + query)
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : '通信に失敗しました。'
+      message.hidden = false
+      button.disabled = false
+      pending = false
+    }
+  })
+}
+window.addEventListener('beforeunload', event => {
+  if (dirtyForms.size) { event.preventDefault(); event.returnValue = '' }
+})

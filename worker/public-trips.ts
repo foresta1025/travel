@@ -1,4 +1,4 @@
-import type { Mode, Photo, Segment, TimelineItem, Trip, TripDetail, TripListEntry } from '../src/data/types'
+import type { EventTimeKey, EventTimes, Mode, Photo, Segment, TimelineItem, Trip, TripDetail, TripListEntry } from '../src/data/types'
 
 type TripRow = {
   id: string; title: string; start_date: string | null; end_date: string | null
@@ -7,14 +7,15 @@ type TripRow = {
 }
 type Owned<T> = T & { trip_id: string }
 type ItemPhoto = Omit<Photo, 'demo' | 'caption'> & { item_id: string | null; is_cover: number; caption: string | null }
-type DayRow = { id: string; date: string | null; title: string | null; note: string | null }
+type DayRow = { id: string; date: string | null; title: string | null; note: string | null; summary: string | null; lodging: string | null; distance_m: number | null }
 type TimesRow = {
+  local_clocks: string
   planned_arrival_at: string | null; planned_departure_at: string | null
   actual_arrival_at: string | null; actual_departure_at: string | null
 }
 type PlaceRow = {
   id: string; day_id: string; kind: 'place'; note: string | null; name: string
-  category: string | null; address: string | null; latitude: number | null; longitude: number | null
+  category: string | null; address: string | null; municipality_name: string | null; prefecture_name: string | null; visit_kind: string | null; latitude: number | null; longitude: number | null
   map_url: string | null; website_url: string | null
 } & TimesRow
 type LegRow = {
@@ -31,7 +32,10 @@ type SegmentRow = {
 
 // These demo files have always been public. D1 storage keys never create arbitrary asset URLs.
 const demoKeys = ['images/ama-harashi.webp', 'images/yamanaka.webp', 'images/nanki.webp']
-const detailLabels = new Set(['路線', '路線名', '鉄道会社', '列車名', '便名', '船名', '道路名'])
+const detailLabels = new Set(['路線', '路線名', '鉄道会社', '列車名', '便名', '船名', '道路名',
+  '車両区分', '国道番号', '高速道路名', 'IC・JCT', '歩行ルート', '事業者', '系統番号', '乗降停留所',
+  '列車種別', '列車番号', '乗降駅', '座席種別', '船会社', '航路', '乗降港', '客室等級',
+  '航空会社', '機材', '出発空港', '到着空港', '移動手段の詳細'])
 
 const listQueries = [
   `SELECT tr.id, tr.title, tr.start_date, tr.end_date, tr.summary, tr.region,
@@ -54,18 +58,19 @@ const listQueries = [
 const listOrders = [
   'tr.start_date DESC, t.id', 'tp.position', 'm.position', 'i.id', 'p.position, p.id',
 ]
-const times = 'i.planned_arrival_at, i.planned_departure_at, i.actual_arrival_at, i.actual_departure_at'
+const times = 'i.planned_arrival_at, i.planned_departure_at, i.actual_arrival_at, i.actual_departure_at, i.local_clocks'
 const detailQueries = [
-  `SELECT d.id, d.date, d.title, d.note FROM published_trip_ids t
+  `SELECT d.id, d.date, d.title, d.note, d.summary, d.lodging, d.distance_m FROM published_trip_ids t
     JOIN published_days visible ON visible.trip_id = t.id JOIN trip_days d ON d.id = visible.id`,
   `SELECT i.id, i.day_id, i.kind, i.note, ${times},
-    p.name, p.category, p.address, p.latitude, p.longitude, p.map_url, p.website_url,
+    p.name, p.category, p.address, p.municipality_name, pref.name AS prefecture_name, p.visit_kind, p.latitude, p.longitude, p.map_url, p.website_url,
     l.mode, l.distance_m, l.route_note, l.route_source, l.map_url AS leg_map_url, l.related_url, l.mode_details_json,
     CASE WHEN l.origin_item_id IS NULL THEN l.origin_name ELSE origin.name END AS origin,
     CASE WHEN l.destination_item_id IS NULL THEN l.destination_name ELSE destination.name END AS destination
     FROM published_trip_ids t JOIN published_items visible ON visible.trip_id = t.id
     JOIN itinerary_items i ON i.id = visible.id
     LEFT JOIN place_details p ON p.item_id = i.id
+    LEFT JOIN prefectures pref ON pref.code = p.prefecture_code
     LEFT JOIN leg_details l ON l.item_id = i.id
     LEFT JOIN published_items vo ON vo.id = l.origin_item_id AND vo.trip_id = t.id
     LEFT JOIN place_details origin ON origin.item_id = vo.id
@@ -106,13 +111,22 @@ function projectPhoto(row: ItemPhoto): Photo {
   return { storage_key: row.storage_key, caption: row.caption ?? '', alt: row.alt, demo: true }
 }
 
-function projectTimes(row: TimesRow) {
-  return {
-    planned_arrival_at: row.planned_arrival_at ?? undefined,
-    planned_departure_at: row.planned_departure_at ?? undefined,
-    actual_arrival_at: row.actual_arrival_at ?? undefined,
-    actual_departure_at: row.actual_departure_at ?? undefined,
+function projectTimes(row: TimesRow): EventTimes {
+  const keys: EventTimeKey[] = ['planned_arrival_at', 'planned_departure_at', 'actual_arrival_at', 'actual_departure_at']
+  const raw: Record<string, unknown> = JSON.parse(row.local_clocks)
+  const clocks: NonNullable<EventTimes['local_clocks']> = {}
+  const times: EventTimes = {}
+  for (const key of keys) {
+    const clock = raw[key]
+    if (row[key]) times[key] = row[key]
+    else if (clock && typeof clock === 'object' && 'time' in clock && 'nextDay' in clock &&
+      typeof clock.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(clock.time) &&
+      typeof clock.nextDay === 'boolean') {
+      clocks[key] = { time: clock.time, nextDay: clock.nextDay }
+    }
   }
+  if (Object.keys(clocks).length) times.local_clocks = clocks
+  return times
 }
 
 function projectSegment(row: SegmentRow): Segment {
@@ -213,7 +227,8 @@ async function readTrips(db: D1Database, id?: string, revision?: number) {
   return {
     ...entries[0],
     days: (results[5].results as DayRow[]).map((row, index) => ({
-      day: { date: row.date, day_number: index + 1, title: row.title ?? undefined, note: row.note ?? undefined },
+      day: { date: row.date, day_number: index + 1, title: row.title ?? undefined, note: row.note ?? undefined,
+        summary: row.summary ?? undefined, lodging: row.lodging ?? undefined, distance_km: km(row.distance_m) },
       items: (items.get(row.id) ?? []).map((item): TimelineItem => {
         const note = item.note ?? undefined
         const time = projectTimes(item)
@@ -221,6 +236,8 @@ async function readTrips(db: D1Database, id?: string, revision?: number) {
           type: 'place', note, photos: (itemPhotos.get(item.id) ?? []).map(projectPhoto),
           detail: {
             ...time, name: item.name, category: item.category ?? undefined, address: item.address ?? undefined,
+            municipality_name: item.municipality_name ?? undefined, prefecture_name: item.prefecture_name ?? undefined,
+            visit_kind: item.visit_kind ?? undefined,
             latitude: item.latitude ?? undefined, longitude: item.longitude ?? undefined,
             map_url: safeLink(item.map_url), website_url: safeLink(item.website_url),
           },

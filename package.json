@@ -18,7 +18,9 @@
     "dev:fixtures": "wrangler dev --local --config wrangler.local-d1.jsonc --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase-2b-preview",
     "admin:local": "wrangler dev --local --config wrangler.local-admin.jsonc --ip 127.0.0.1 --port 8789 --persist-to .wrangler/phase-2a",
     "admin:local:test": "node --disable-warning=ExperimentalWarning --test scripts/admin-access.test.mjs",
-    "admin:browser:test": "node scripts/admin-browser.test.mjs"
+    "admin:browser:test": "node scripts/admin-browser.test.mjs",
+    "itinerary:local:test": "node --test scripts/itinerary-api.test.mjs",
+    "itinerary:browser:test": "node scripts/itinerary-browser.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

@@ -1,9 +1,12 @@
 import { accessPolicy, accessVerifier, type AccessSettings } from './access.ts'
 import { AdminError, changeAdminTrip, listAdminTrips, readAdminTrip, saveAdminTrip, tripLookups } from './admin-trips.ts'
-import { daysPage, deletePage, editPage, listPage, missingPage, previewPage, restorePage } from './admin-pages.ts'
+import { deletePage, editPage, listPage, missingPage, previewPage, restorePage } from './admin-pages.ts'
 import { readAdminPreview } from './public-trips'
+import { changeItinerary, readItinerary } from './admin-itinerary.ts'
+import { itineraryPage } from './itinerary-pages.ts'
 import css from './admin-assets/admin.css'
 import script from './admin-assets/admin.js.txt'
+import itineraryScript from './admin-assets/itinerary.js.txt'
 import coast from '../public/images/ama-harashi.webp'
 import inn from '../public/images/yamanaka.webp'
 import shore from '../public/images/nanki.webp'
@@ -46,7 +49,7 @@ async function payload(request: Request, origin: string): Promise<unknown> {
     throw new AdminError(415, 'invalid_content_type', '入力形式を確認してください。')
   }
   const body = await request.text()
-  if (body.length > 64000) throw new AdminError(413, 'too_large', '入力内容が長すぎます。')
+  if (body.length > 160000) throw new AdminError(413, 'too_large', '入力内容が長すぎます。')
   try {
     return JSON.parse(body)
   } catch {
@@ -63,6 +66,11 @@ async function adminApi(request: Request, db: D1Database, url: URL) {
     if (request.method === 'POST') return json(await saveAdminTrip(db, await payload(request, url.origin)), 201)
     return badMethod('GET, POST')
   }
+  const itinerary = url.pathname.match(/^\/api\/admin\/v1\/trips\/([\w-]+)\/itinerary$/)
+  if (itinerary) {
+    if (request.method !== 'POST') return badMethod('POST')
+    return json(await changeItinerary(db, itinerary[1], await payload(request, url.origin)))
+  }
   const match = url.pathname.match(/^\/api\/admin\/v1\/trips\/([\w-]+)(?:\/(publish|delete|restore))?$/)
   if (!match) return json({ error: 'not_found' }, 404)
   const [, id, action] = match
@@ -78,6 +86,7 @@ async function adminApi(request: Request, db: D1Database, url: URL) {
 
 async function adminPages(db: D1Database, url: URL) {
   if (url.pathname === '/assets/admin.css') return content(css, 'text/css; charset=utf-8')
+  if (url.pathname === '/assets/itinerary.js') return content(itineraryScript, 'application/javascript; charset=utf-8')
   if (url.pathname === '/assets/admin.js') return content(script, 'application/javascript; charset=utf-8')
   const photo = previewImages.get(url.pathname)
   if (photo) return new Response(photo, { headers: { ...headers, 'Content-Type': 'image/webp' } })
@@ -90,7 +99,10 @@ async function adminPages(db: D1Database, url: URL) {
   if (!trip) return content(missingPage(), undefined, 404)
   if (trip.deleted_at) return content(restorePage(trip))
   if (action === 'delete') return content(deletePage(trip))
-  if (action === 'days') return content(daysPage(trip))
+  if (action === 'days') {
+    const editor = await readItinerary(db, id)
+    return editor ? content(itineraryPage(editor, await tripLookups(db), url)) : content(missingPage(), undefined, 404)
+  }
   if (action === 'preview') {
     const preview = await readAdminPreview(db, id, trip.revision)
     if (!preview) throw new AdminError(409, 'conflict', '旅行が更新されたため、公開確認画面を読み直してください。')
